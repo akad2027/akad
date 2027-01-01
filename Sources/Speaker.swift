@@ -1,4 +1,4 @@
-// Talk & Translate · v0.11
+// Talk & Translate · v0.12
 // iPhone'un yerleşik sesli okuma motoru (ücretsiz).
 import Foundation
 import AVFoundation
@@ -11,6 +11,8 @@ final class Speaker: NSObject, ObservableObject, AVSpeechSynthesizerDelegate {
     var onFinish: (() -> Void)?
 
     private let synthesizer = AVSpeechSynthesizer()
+    /// Şu an okunan cümle; bitiş sinyali yalnızca bunun için sayılır
+    private var currentUtterance: AVSpeechUtterance?
 
     override init() {
         super.init()
@@ -25,23 +27,34 @@ final class Speaker: NSObject, ObservableObject, AVSpeechSynthesizerDelegate {
         utterance.voice = AVSpeechSynthesisVoice(language: languageCode)
         utterance.rate = slow ? AVSpeechUtteranceDefaultSpeechRate * 0.72 : AVSpeechUtteranceDefaultSpeechRate
         isSpeaking = true
+        currentUtterance = utterance
         synthesizer.speak(utterance)
     }
 
     func stop() {
+        let wasSpeaking = isSpeaking
+        currentUtterance = nil
         synthesizer.stopSpeaking(at: .immediate)
+        if wasSpeaking {
+            isSpeaking = false
+            onFinish?()
+        }
     }
 
     nonisolated func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didFinish utterance: AVSpeechUtterance) {
-        Task { @MainActor in self.finished() }
+        let id = ObjectIdentifier(utterance)
+        Task { @MainActor in self.finished(id) }
     }
 
     nonisolated func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didCancel utterance: AVSpeechUtterance) {
-        Task { @MainActor in self.finished() }
+        let id = ObjectIdentifier(utterance)
+        Task { @MainActor in self.finished(id) }
     }
 
-    private func finished() {
-        guard !synthesizer.isSpeaking else { return }
+    /// Yalnızca şu an okunan cümle bittiğinde "bitti" der (önceki, yarıda kesilen cümleninki sayılmaz).
+    private func finished(_ id: ObjectIdentifier) {
+        guard let current = currentUtterance, ObjectIdentifier(current) == id else { return }
+        currentUtterance = nil
         isSpeaking = false
         onFinish?()
     }

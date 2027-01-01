@@ -1,4 +1,4 @@
-// Talk & Translate · v0.11
+// Talk & Translate · v0.12
 import SwiftUI
 
 struct HomeView: View {
@@ -38,7 +38,7 @@ struct HomeView: View {
                         .buttonStyle(.plain)
                     }
                     moreModes
-                    Text("Sürüm 0.11 · Çeviri iPhone'unuzun kendi motoruyla, ücretsiz ve internetsiz yapılır.")
+                    Text("Sürüm 0.12 · Çeviri iPhone'unuzun kendi motoruyla, ücretsiz ve internetsiz yapılır.")
                         .font(.footnote)
                         .foregroundStyle(Theme.muted)
                         .multilineTextAlignment(.center)

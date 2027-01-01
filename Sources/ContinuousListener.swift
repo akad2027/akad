@@ -1,4 +1,4 @@
-// Talk & Translate · v0.11
+// Talk & Translate · v0.12
 // Düğmesiz, sürekli dinleme. Konuşmanın bitişini kendisi anlar.
 // İki dil verilirse: tek tanıma motoruyla en son konuşulan dilde dinler; cümle bitince sonuç
 // diğer dile benziyorsa AYNI KAYDI diğer dilde de tanır ve en güvenilir olanı seçer.
@@ -153,6 +153,7 @@ final class ContinuousListener: ObservableObject {
     private var serverFor: Set<String> = []
     private var currentOnDevice = false
     private var failures = 0
+    private var mutedAt = Date()
 
     /// "Yalnızca telefon içinde tanı" şartı bazı iPhone'larda hiç sonuç vermiyor; bu yüzden şart koymuyoruz,
     /// yolu iPhone kendisi seçer (elle basılan mikrofonla aynı, ücretsiz).
@@ -239,6 +240,7 @@ final class ContinuousListener: ObservableObject {
     func setMuted(_ value: Bool) {
         guard value != muted else { return }
         muted = value
+        if value { mutedAt = Date() }
         fanout.setMuted(value)
         guard isRunning else { return }
         if value {
@@ -326,6 +328,11 @@ final class ContinuousListener: ObservableObject {
     private func tick() {
         let meter = fanout.meter()
         level = isRunning ? meter.level : 0
+        // Güvence: sesli okuma bitiş sinyali gelmese bile mikrofon en fazla 15 sn susturulmuş kalır
+        if isRunning && muted && Date().timeIntervalSince(mutedAt) > 15 {
+            setMuted(false)
+            return
+        }
         guard isRunning, !muted, !ending else { return }
         let now = Date()
         if !lastText.isEmpty && now.timeIntervalSince(lastChange) >= pauseToFinish {

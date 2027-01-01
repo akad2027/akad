@@ -96,3 +96,7 @@ Konuşma tanıma, çeviri ve sesli okuma iPhone'un kendi ücretsiz motorlarıyla
 ## v0.11 · Otomatik modda dil değişimi
 - Ses gelip durduğunda, o dilde hiçbir kelime çıkmasa bile cümle bitmiş sayılır ve kayıt diğer dilde tanınır
   (Türkçe dinlerken İngilizce konuşulursa artık yakalanır).
+
+## v0.12 · Sesli okumadan sonra mikrofon açılmıyordu
+- Çeviri okunduktan sonra mikrofon artık her zaman yeniden açılır (bitiş sinyali yalnızca o anki cümle için sayılır).
+- Güvence: mikrofon en fazla 15 sn susturulmuş kalır.
