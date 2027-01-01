@@ -1,4 +1,4 @@
-// Talk & Translate · v0.4
+// Talk & Translate · v0.5
 // Canlı karşılıklı konuşma: ekran ikiye bölünür, üst yarı karşı taraf için ters döner.
 import SwiftUI
 import Translation
@@ -186,7 +186,7 @@ struct LiveConversationView: View {
             } else if let notice {
                 Text(notice)
                     .font(.system(size: 12, weight: .semibold))
-                    .foregroundStyle(Color(hex: 0xB42318))
+                    .foregroundStyle(Theme.danger)
                     .lineLimit(2)
                     .multilineTextAlignment(.center)
             } else {

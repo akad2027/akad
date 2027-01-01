@@ -48,3 +48,10 @@ Konuşma tanıma, çeviri ve sesli okuma iPhone'un kendi ücretsiz motorlarıyla
 - **Acil durum:** 12 hazır ifade, tam ekran ve sesli; bir kez çevrildikten sonra internetsiz.
 - Hoparlörden çalarken yankı/gürültü azaltma açılır; telefon konuşurken kendi sesini yeniden çevirmez.
 - Codemagic artık dış test incelemesine göndermiyor (kırmızı hata kalktı).
+
+## v0.5 · Giriş akışı, tema, Toplantı
+- İlk açılışta 4 adımlı kurulum: kullanım amacı, diller, tema (Işık/Sistem/Karanlık, Mavi/Yeşil), izinler.
+- Ana ekranda dişli simgesi: Ayarlar (tema, renk, toplantı adı, tanıtımı yeniden göster).
+- **Toplantı:** iki telefon ya da 8 kişiye kadar, internetsiz (yakın cihaz bağlantısı, şifreli).
+  Toplantı açan QR kodu gösterir; diğer iPhone kamerasıyla okutunca uygulama açılır ve katılır.
+- İlk toplantıda iPhone "yerel ağ" izni ister: izin verin.

@@ -1,4 +1,4 @@
-// Talk & Translate · v0.4
+// Talk & Translate · v0.5
 // iPhone'un yerleşik sesli okuma motoru (ücretsiz).
 import Foundation
 import AVFoundation

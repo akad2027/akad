@@ -1,4 +1,4 @@
-// Talk & Translate · v0.4
+// Talk & Translate · v0.5
 // Acil durum: hazır ifadeler karşı tarafın dilinde, tek dokunuşla büyük yazı ve sesli.
 // Bir kez çevrildikten sonra internetsiz de çalışır (çeviriler telefonda saklanır).
 import SwiftUI
@@ -95,7 +95,7 @@ struct EmergencyView: View {
                 .font(.system(size: 18, weight: .semibold))
                 .foregroundStyle(Theme.danger)
                 .frame(width: 40, height: 40)
-                .background(RoundedRectangle(cornerRadius: 12).fill(Color(hex: 0xFDECEC)))
+                .background(RoundedRectangle(cornerRadius: 12).fill(Theme.dangerSoft))
             Text(phrase.text)
                 .font(.system(size: 15, weight: .bold))
                 .foregroundStyle(Theme.ink)

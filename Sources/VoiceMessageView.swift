@@ -1,4 +1,4 @@
-// Talk & Translate · v0.4
+// Talk & Translate · v0.5
 // Sesli mesaj: WhatsApp'tan paylaşılan (ya da dosyadan seçilen) sesli mesajı yazıya döker, çevirir;
 // cevabınızı karşı tarafın diline çevirip sesli mesaj dosyası olarak gönderilmeye hazırlar.
 import SwiftUI
@@ -110,9 +110,9 @@ struct VoiceMessageView: View {
     private var emptyState: some View {
         VStack(alignment: .leading, spacing: 18) {
             RoundedRectangle(cornerRadius: 16)
-                .fill(Color(hex: 0xE3F5EE))
+                .fill(Theme.greenSoft)
                 .frame(width: 56, height: 56)
-                .overlay(Image(systemName: "waveform").font(.system(size: 24, weight: .semibold)).foregroundStyle(Color(hex: 0x0B7A55)))
+                .overlay(Image(systemName: "waveform").font(.system(size: 24, weight: .semibold)).foregroundStyle(Theme.green))
             Text("Sesli mesajı çevirin")
                 .font(.system(size: 22, weight: .heavy))
                 .foregroundStyle(Theme.ink)
@@ -124,7 +124,7 @@ struct VoiceMessageView: View {
             if let message = failureMessage {
                 Text(message)
                     .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(Color(hex: 0xB42318))
+                    .foregroundStyle(Theme.danger)
             }
             Button {
                 showImporter = true
@@ -173,7 +173,7 @@ struct VoiceMessageView: View {
                         .font(.system(size: 18, weight: .bold))
                         .foregroundStyle(.white)
                         .frame(width: 48, height: 48)
-                        .background(Circle().fill(Color(hex: 0x0B7A55)))
+                        .background(Circle().fill(Theme.green))
                 }
                 .accessibilityLabel(player.isPlaying ? "Duraklat" : "Oynat")
                 .disabled(audioURL == nil)
@@ -182,7 +182,7 @@ struct VoiceMessageView: View {
                     GeometryReader { geo in
                         ZStack(alignment: .leading) {
                             Capsule().fill(Color(hex: 0xCBD5E1))
-                            Capsule().fill(Color(hex: 0x0B7A55))
+                            Capsule().fill(Theme.green)
                                 .frame(width: max(6, geo.size.width * player.progress))
                         }
                     }
@@ -249,7 +249,7 @@ struct VoiceMessageView: View {
                 VStack(alignment: .leading, spacing: 10) {
                     Text(message)
                         .font(.system(size: 14, weight: .semibold))
-                        .foregroundStyle(Color(hex: 0xB42318))
+                        .foregroundStyle(Theme.danger)
                     Button("Tekrar dene") { Task { await process() } }
                         .font(.system(size: 14, weight: .bold))
                 }
@@ -325,7 +325,7 @@ struct VoiceMessageView: View {
             if let replyNotice {
                 Text(replyNotice)
                     .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(Color(hex: 0xB42318))
+                    .foregroundStyle(Theme.danger)
             }
 
             HStack(spacing: 12) {

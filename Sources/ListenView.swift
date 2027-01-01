@@ -1,4 +1,4 @@
-// Talk & Translate · v0.4
+// Talk & Translate · v0.5
 // Dinle: karşı taraf konuşurken çeviriyi sürekli kulaklığınıza verir ve canlı altyazı olarak akıtır.
 // Düğmeye basmak gerekmez; telefon cepte, ekran kapalıyken de dinlemeye devam eder.
 import SwiftUI
@@ -75,7 +75,7 @@ struct ListenView: View {
                 .font(.system(size: 12, weight: .semibold))
                 .foregroundStyle(headphones ? Theme.green : Theme.body)
                 .padding(.horizontal, 10).padding(.vertical, 6)
-                .background(Capsule().fill(.white.opacity(0.8)))
+                .background(Capsule().fill(Theme.card.opacity(0.9)))
         }
         .font(.system(size: 14, weight: .bold))
         .foregroundStyle(Theme.ink)
@@ -125,7 +125,7 @@ struct ListenView: View {
         }
         .padding(20)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: 22).fill(.white.opacity(0.85)))
+        .background(RoundedRectangle(cornerRadius: 22).fill(Theme.card.opacity(0.92)))
         .padding(.top, 8)
     }
 
@@ -155,7 +155,7 @@ struct ListenView: View {
         .textSelection(.enabled)
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(16)
-        .background(RoundedRectangle(cornerRadius: 18).fill(.white))
+        .background(RoundedRectangle(cornerRadius: 18).fill(Theme.card))
         .overlay(RoundedRectangle(cornerRadius: 18).stroke(Theme.line))
     }
 
@@ -207,14 +207,14 @@ struct ListenView: View {
         .padding(.horizontal, 20)
         .padding(.top, 12)
         .padding(.bottom, 8)
-        .background(.white)
+        .background(Theme.card)
         .overlay(alignment: .top) {
             if let message = listener.errorMessage {
                 Text(message)
                     .font(.system(size: 12, weight: .semibold))
                     .foregroundStyle(Theme.danger)
                     .padding(.horizontal, 12).padding(.vertical, 6)
-                    .background(Capsule().fill(.white))
+                    .background(Capsule().fill(Theme.card))
                     .offset(y: -34)
             }
         }

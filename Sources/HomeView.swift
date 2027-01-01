@@ -1,4 +1,4 @@
-// Talk & Translate · v0.4
+// Talk & Translate · v0.5
 import SwiftUI
 
 struct HomeView: View {
@@ -7,6 +7,9 @@ struct HomeView: View {
     @EnvironmentObject private var incoming: IncomingAudio
     @State private var messageURL: URL?
     @State private var showMessage = false
+    @State private var meetingCode: String?
+    @State private var showMeeting = false
+    @State private var showSettings = false
 
     private var mine: AppLanguage { AppLanguage.find(mineID) }
     private var other: AppLanguage { AppLanguage.find(otherID) }
@@ -29,13 +32,13 @@ struct HomeView: View {
                         NavigationLink {
                             VoiceMessageView(mine: mine, initialURL: nil)
                         } label: {
-                            featureCard(icon: "waveform", tint: Theme.green, soft: Color(hex: 0xE3F5EE),
+                            featureCard(icon: "waveform", tint: Theme.green, soft: Theme.greenSoft,
                                         title: "Sesli mesaj", text: "WhatsApp'tan paylaşın, çevirsin")
                         }
                         .buttonStyle(.plain)
                     }
                     moreModes
-                    Text("Sürüm 0.4 · Çeviri iPhone'unuzun kendi motoruyla, ücretsiz ve internetsiz yapılır.")
+                    Text("Sürüm 0.5 · Çeviri iPhone'unuzun kendi motoruyla, ücretsiz ve internetsiz yapılır.")
                         .font(.footnote)
                         .foregroundStyle(Theme.muted)
                         .multilineTextAlignment(.center)
@@ -50,6 +53,17 @@ struct HomeView: View {
                 VoiceMessageView(mine: mine, initialURL: messageURL)
                     .id(messageURL)
             }
+            .navigationDestination(isPresented: $showMeeting) {
+                MeetingView(mine: mine, joinCode: meetingCode)
+                    .id(meetingCode)
+            }
+        }
+        .sheet(isPresented: $showSettings) { SettingsView() }
+        .onChange(of: incoming.meetingCode, initial: true) { _, code in
+            guard let code else { return }
+            meetingCode = code
+            showMeeting = true
+            incoming.meetingCode = nil
         }
         .onChange(of: incoming.url, initial: true) { _, url in
             guard let url else { return }
@@ -73,6 +87,14 @@ struct HomeView: View {
                     .font(.system(size: 17, weight: .heavy))
                     .foregroundStyle(Theme.ink)
                 Spacer()
+                Button { showSettings = true } label: {
+                    Image(systemName: "gearshape.fill")
+                        .font(.system(size: 17, weight: .semibold))
+                        .foregroundStyle(Theme.body)
+                        .frame(width: 44, height: 44)
+                        .background(Circle().fill(Theme.card.opacity(0.9)))
+                }
+                .accessibilityLabel("Ayarlar")
             }
             (Text("Kendi dilinde ").foregroundColor(Theme.ink) + Text("konuş").foregroundColor(Theme.sky))
                 .font(.system(size: 30, weight: .heavy))
@@ -173,8 +195,13 @@ struct HomeView: View {
                 }
                 .buttonStyle(.plain)
                 Divider().padding(.leading, 66)
-                modeRow(icon: "person.3.fill", tint: Color(hex: 0x7C3AED), title: "Toplantı",
-                        text: "İki telefon ve çok dilli toplantı, QR ile", badge: "Yakında")
+                NavigationLink {
+                    MeetingView(mine: mine, joinCode: nil)
+                } label: {
+                    modeRow(icon: "person.3.fill", tint: Color(hex: 0x7C3AED), title: "Toplantı",
+                            text: "İki telefon ya da 8 kişi, QR ile, internetsiz", badge: nil)
+                }
+                .buttonStyle(.plain)
                 Divider().padding(.leading, 66)
                 modeRow(icon: "gearshape.2.fill", tint: Color(hex: 0xD97706), title: "Profesyonel",
                         text: "Sektör sözlüğü ve kritik bilgi kontrolü", badge: "Yakında")
