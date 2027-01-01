@@ -4,9 +4,13 @@ options:
   deploymentTarget:
     iOS: "18.0"
   createIntermediateGroups: true
+packages:
+  SwiftOGG:
+    url: https://github.com/element-hq/swift-ogg
+    exactVersion: 0.0.4
 settings:
   base:
-    MARKETING_VERSION: "0.2"
+    MARKETING_VERSION: "0.3"
     CURRENT_PROJECT_VERSION: "1"
     VERSIONING_SYSTEM: apple-generic
     SWIFT_VERSION: "5.0"
@@ -18,6 +22,8 @@ targets:
     sources:
       - path: Sources
       - path: Resources
+    dependencies:
+      - package: SwiftOGG
     info:
       path: Support/Info.plist
       properties:
@@ -32,6 +38,39 @@ targets:
         NSMicrophoneUsageDescription: "Konuşmanızı çevirmek için mikrofon gerekiyor."
         NSSpeechRecognitionUsageDescription: "Söylediklerinizi yazıya dökmek ve çevirmek için konuşma tanıma kullanılır."
         ITSAppUsesNonExemptEncryption: false
+        LSSupportsOpeningDocumentsInPlace: false
+        CFBundleDocumentTypes:
+          - CFBundleTypeName: Sesli mesaj
+            CFBundleTypeRole: Viewer
+            LSHandlerRank: Alternate
+            LSItemContentTypes:
+              - org.xiph.opus
+              - org.xiph.ogg-audio
+              - public.mpeg-4-audio
+              - com.apple.m4a-audio
+              - public.mp3
+              - com.microsoft.waveform-audio
+              - public.aiff-audio
+        UTImportedTypeDeclarations:
+          - UTTypeIdentifier: org.xiph.opus
+            UTTypeDescription: Opus Audio
+            UTTypeConformsTo:
+              - public.audio
+            UTTypeTagSpecification:
+              public.filename-extension:
+                - opus
+              public.mime-type:
+                - audio/opus
+          - UTTypeIdentifier: org.xiph.ogg-audio
+            UTTypeDescription: Ogg Audio
+            UTTypeConformsTo:
+              - public.audio
+            UTTypeTagSpecification:
+              public.filename-extension:
+                - ogg
+                - oga
+              public.mime-type:
+                - audio/ogg
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.akadotomasyon.ceviri

@@ -1,4 +1,4 @@
-# Talk & Translate · v0.2 kurulum rehberi
+# Talk & Translate · v0.3 kurulum rehberi
 
 Bu sürümde: ana ekran ve **canlı karşılıklı konuşma** (Türkçe ↔ İngilizce, İtalyanca, Almanca, Fransızca, İspanyolca, Rusça, Arapça).
 Konuşma tanıma, çeviri ve sesli okuma iPhone'un kendi ücretsiz motorlarıyla yapılır. iOS 18 veya üstü gerekir.
@@ -34,3 +34,10 @@ Konuşma tanıma, çeviri ve sesli okuma iPhone'un kendi ücretsiz motorlarıyla
 3. iPhone'a **TestFlight** uygulamasını indirin, aynı Apple hesabıyla girin → **Talk & Translate** → **Yükle**.
 
 İlk açılışta mikrofon ve konuşma tanıma izni istenir. İlk çeviride iPhone, dil paketini indirmek için onay ister.
+
+## v0.3 · Sesli mesaj
+- WhatsApp'ta sesli mesaja basılı tutun → **İlet** → sağ alttaki **paylaş** → **Talk Translate**.
+- Listede görünmezse: paylaşımda **Dosyalara Kaydet**, sonra uygulamada **Sesli mesaj → Dosyalardan seç**.
+- Mesajın dili elle seçilir (varsayılan: ana ekrandaki "Karşı taraf" dili).
+- Cevabınız karşı tarafın diline çevrilir, sesli dosya (.m4a) ya da yazı olarak gönderilir.
+- WhatsApp .opus dosyaları açık kaynak SwiftOGG (Apache 2.0) ile çözülür.

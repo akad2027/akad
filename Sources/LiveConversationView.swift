@@ -1,4 +1,4 @@
-// Talk & Translate · v0.2
+// Talk & Translate · v0.3
 // Canlı karşılıklı konuşma: ekran ikiye bölünür, üst yarı karşı taraf için ters döner.
 import SwiftUI
 import Translation

@@ -1,9 +1,12 @@
-// Talk & Translate · v0.2
+// Talk & Translate · v0.3
 import SwiftUI
 
 struct HomeView: View {
     @AppStorage("mineLang") private var mineID = "tr"
     @AppStorage("otherLang") private var otherID = "en"
+    @EnvironmentObject private var incoming: IncomingAudio
+    @State private var messageURL: URL?
+    @State private var showMessage = false
 
     private var mine: AppLanguage { AppLanguage.find(mineID) }
     private var other: AppLanguage { AppLanguage.find(otherID) }
@@ -16,12 +19,17 @@ struct HomeView: View {
                     languagePicker
                     liveCard
                     HStack(spacing: 12) {
-                        soonCard(icon: "waveform", tint: Color(hex: 0x0B7A55), soft: Color(hex: 0xE3F5EE),
-                                 title: "Sesli mesaj", text: "WhatsApp'tan paylaşın, çevirsin")
-                        soonCard(icon: "record.circle", tint: Color(hex: 0xC02626), soft: Color(hex: 0xFDECEC),
-                                 title: "Görüşme kaydı", text: "Yazıya döker, çevirir, özetler")
+                        NavigationLink {
+                            VoiceMessageView(mine: mine, initialURL: nil)
+                        } label: {
+                            featureCard(icon: "waveform", tint: Color(hex: 0x0B7A55), soft: Color(hex: 0xE3F5EE),
+                                        title: "Sesli mesaj", text: "WhatsApp'tan paylaşın, çevirsin", badge: nil)
+                        }
+                        .buttonStyle(.plain)
+                        featureCard(icon: "record.circle", tint: Color(hex: 0xC02626), soft: Color(hex: 0xFDECEC),
+                                    title: "Görüşme kaydı", text: "Yazıya döker, çevirir, özetler", badge: "Yakında")
                     }
-                    Text("Sürüm 0.2 · Çeviri iPhone'unuzun kendi motoruyla yapılır.")
+                    Text("Sürüm 0.3 · Çeviri iPhone'unuzun kendi motoruyla yapılır.")
                         .font(.footnote)
                         .foregroundStyle(Theme.muted)
                         .frame(maxWidth: .infinity)
@@ -31,6 +39,16 @@ struct HomeView: View {
             }
             .background(Theme.ground.ignoresSafeArea())
             .toolbar(.hidden, for: .navigationBar)
+            .navigationDestination(isPresented: $showMessage) {
+                VoiceMessageView(mine: mine, initialURL: messageURL)
+                    .id(messageURL)
+            }
+        }
+        .onChange(of: incoming.url, initial: true) { _, url in
+            guard let url else { return }
+            messageURL = url
+            showMessage = true
+            incoming.url = nil
         }
     }
 
@@ -118,7 +136,7 @@ struct HomeView: View {
         .buttonStyle(.plain)
     }
 
-    private func soonCard(icon: String, tint: Color, soft: Color, title: String, text: String) -> some View {
+    private func featureCard(icon: String, tint: Color, soft: Color, title: String, text: String, badge: String?) -> some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack {
                 RoundedRectangle(cornerRadius: 13)
@@ -126,11 +144,17 @@ struct HomeView: View {
                     .frame(width: 44, height: 44)
                     .overlay(Image(systemName: icon).foregroundStyle(tint).font(.system(size: 19, weight: .semibold)))
                 Spacer()
-                Text("Yakında")
-                    .font(.system(size: 11, weight: .bold))
-                    .foregroundStyle(Theme.body)
-                    .padding(.horizontal, 8).padding(.vertical, 4)
-                    .background(Capsule().fill(Theme.ground))
+                if let badge {
+                    Text(badge)
+                        .font(.system(size: 11, weight: .bold))
+                        .foregroundStyle(Theme.body)
+                        .padding(.horizontal, 8).padding(.vertical, 4)
+                        .background(Capsule().fill(Theme.ground))
+                } else {
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 13, weight: .bold))
+                        .foregroundStyle(Theme.muted)
+                }
             }
             Text(title).font(.system(size: 16, weight: .bold)).foregroundStyle(Theme.ink)
             Text(text).font(.system(size: 13)).foregroundStyle(Theme.body)
@@ -145,4 +169,5 @@ struct HomeView: View {
 
 #Preview {
     HomeView()
+        .environmentObject(IncomingAudio())
 }
