@@ -1,0 +1,36 @@
+# AKAD Çeviri · v0.1
+# Mac olmadan bulutta derleyip TestFlight'a gönderir.
+workflows:
+  ios-testflight:
+    name: AKAD Çeviri → TestFlight
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    integrations:
+      app_store_connect: AKAD          # Codemagic'te API anahtarına verdiğiniz isim
+    environment:
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: com.akadotomasyon.ceviri
+      vars:
+        APP_STORE_APPLE_ID: 0000000000  # App Store Connect > Uygulama > Genel bilgiler > Apple ID
+      xcode: latest
+    scripts:
+      - name: XcodeGen kur
+        script: brew install xcodegen
+      - name: Xcode projesini oluştur
+        script: xcodegen generate
+      - name: İmzalama ayarları
+        script: xcode-project use-profiles
+      - name: Yapı numarasını artır
+        script: |
+          LATEST=$(app-store-connect get-latest-testflight-build-number "$APP_STORE_APPLE_ID" 2>/dev/null || echo 0)
+          agvtool new-version -all $((LATEST + 1))
+      - name: Uygulamayı derle
+        script: xcode-project build-ipa --project "AKADCeviri.xcodeproj" --scheme "AKADCeviri"
+    artifacts:
+      - build/ios/ipa/*.ipa
+      - /tmp/xcodebuild_logs/*.log
+    publishing:
+      app_store_connect:
+        auth: integration
+        submit_to_testflight: true
