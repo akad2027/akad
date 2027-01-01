@@ -10,7 +10,7 @@ packages:
     exactVersion: 0.0.4
 settings:
   base:
-    MARKETING_VERSION: "0.12"
+    MARKETING_VERSION: "0.13"
     CURRENT_PROJECT_VERSION: "1"
     VERSIONING_SYSTEM: apple-generic
     SWIFT_VERSION: "5.0"
@@ -48,6 +48,7 @@ targets:
         ITSAppUsesNonExemptEncryption: false
         UIBackgroundModes:
           - audio
+        NSCameraUsageDescription: "Menü, tabela ve belgelerdeki yazıları çevirmek için kamera kullanılır."
         NSFaceIDUsageDescription: "Konuşma geçmişinizi Face ID ile kilitlemek için kullanılır."
         NSLocalNetworkUsageDescription: "Toplantıda yakındaki telefonlarla internetsiz bağlanmak için yerel ağ kullanılır."
         NSBonjourServices:

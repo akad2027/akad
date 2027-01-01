@@ -100,3 +100,10 @@ Konuşma tanıma, çeviri ve sesli okuma iPhone'un kendi ücretsiz motorlarıyla
 ## v0.12 · Sesli okumadan sonra mikrofon açılmıyordu
 - Çeviri okunduktan sonra mikrofon artık her zaman yeniden açılır (bitiş sinyali yalnızca o anki cümle için sayılır).
 - Güvence: mikrofon en fazla 15 sn susturulmuş kalır.
+
+## v0.13 · Sırayla konuşma, Profesyonel, Kamera ve belge
+- Otomatik modda diğer taraf konuşurken ya da çeviri okunurken o tarafa kendi dilinde "✋ Lütfen bekleyin / Please wait" yazar.
+- **Profesyonel:** Makine otomasyonu, Tekstil ve kesim, Dış ticaret sözlükleri (TR↔EN) + kendi terimleriniz (her dil).
+  Terimler çeviriden önce istenen karşılıkla değiştirilir (pastal → marker).
+- **Kritik bilgi kontrolü:** sayılar, tutarlar, para birimleri ve olumsuzluklar çeviride kaybolursa sarı uyarı.
+- **Kamera ve belge:** yazı yazma/yapıştırma, fotoğraf çekme/galeriden seçme (menü, tabela, ekran), PDF/TXT; dil otomatik algılanır.

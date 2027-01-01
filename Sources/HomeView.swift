@@ -1,4 +1,4 @@
-// Talk & Translate · v0.12
+// Talk & Translate · v0.13
 import SwiftUI
 
 struct HomeView: View {
@@ -38,7 +38,7 @@ struct HomeView: View {
                         .buttonStyle(.plain)
                     }
                     moreModes
-                    Text("Sürüm 0.12 · Çeviri iPhone'unuzun kendi motoruyla, ücretsiz ve internetsiz yapılır.")
+                    Text("Sürüm 0.13 · Çeviri iPhone'unuzun kendi motoruyla, ücretsiz ve internetsiz yapılır.")
                         .font(.footnote)
                         .foregroundStyle(Theme.muted)
                         .multilineTextAlignment(.center)
@@ -219,11 +219,21 @@ struct HomeView: View {
                 }
                 .buttonStyle(.plain)
                 Divider().padding(.leading, 66)
-                modeRow(icon: "gearshape.2.fill", tint: Color(hex: 0xD97706), title: "Profesyonel",
-                        text: "Sektör sözlüğü ve kritik bilgi kontrolü", badge: "Yakında")
+                NavigationLink {
+                    TextTranslateView(mine: mine, other: other)
+                } label: {
+                    modeRow(icon: "camera.fill", tint: Color(hex: 0x0891B2), title: "Kamera ve belge",
+                            text: "Menü, tabela, PDF ve yazı çevirisi", badge: nil)
+                }
+                .buttonStyle(.plain)
                 Divider().padding(.leading, 66)
-                modeRow(icon: "camera.fill", tint: Color(hex: 0x0891B2), title: "Kamera ve belge",
-                        text: "Menü, tabela, PDF ve yazı çevirisi", badge: "Yakında")
+                NavigationLink {
+                    GlossaryView()
+                } label: {
+                    modeRow(icon: "gearshape.2.fill", tint: Color(hex: 0xD97706), title: "Profesyonel",
+                            text: "Sektör sözlüğü ve kritik bilgi kontrolü", badge: nil)
+                }
+                .buttonStyle(.plain)
             }
             .background(RoundedRectangle(cornerRadius: 20).fill(Theme.card))
             .overlay(RoundedRectangle(cornerRadius: 20).stroke(Theme.line))

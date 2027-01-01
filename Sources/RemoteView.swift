@@ -1,4 +1,4 @@
-// Talk & Translate · v0.12
+// Talk & Translate · v0.13
 // Uzaktan: farklı yerlerdeki iki kişi kendi dilinde konuşur; karşı taraf kendi dilinde okur ve dinler.
 import SwiftUI
 
@@ -239,6 +239,7 @@ struct RemoteView: View {
                 Text(entry.original).font(.system(size: 14)).foregroundStyle(Theme.muted)
                 if let translated = entry.translated {
                     Text(translated).font(.system(size: 20, weight: .bold)).foregroundStyle(Theme.ink)
+                    CheckWarnings(original: entry.original, translated: translated, from: entry.from, to: mine)
                     HStack {
                         Spacer()
                         RepeatButton(language: mine, compact: true) { slow in

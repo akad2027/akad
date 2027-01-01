@@ -1,4 +1,4 @@
-// Talk & Translate · v0.12
+// Talk & Translate · v0.13
 // Geçmiş listesi, konuşma ayrıntısı ve konuşma bitince çıkan paylaş/kaydet/sil penceresi.
 import SwiftUI
 

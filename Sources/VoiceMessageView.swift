@@ -1,4 +1,4 @@
-// Talk & Translate · v0.12
+// Talk & Translate · v0.13
 // Sesli mesaj: WhatsApp'tan paylaşılan (ya da dosyadan seçilen) sesli mesajı yazıya döker, çevirir;
 // cevabınızı karşı tarafın diline çevirip sesli mesaj dosyası olarak gönderilmeye hazırlar.
 import SwiftUI
@@ -554,7 +554,7 @@ struct VoiceMessageView: View {
     private func translateIncoming(using session: TranslationSession) async {
         guard stage == .translating, !original.isEmpty else { return }
         do {
-            let response = try await session.translate(original)
+            let response = try await session.translate(GlossaryStore.shared.apply(original, from: source.id, to: target.id))
             translated = response.targetText
             stage = .done
             if HistoryStore.enabled {
@@ -609,7 +609,7 @@ struct VoiceMessageView: View {
     private func translateReply(using session: TranslationSession) async {
         guard replyBusy, !replyOriginal.isEmpty else { return }
         do {
-            let response = try await session.translate(replyOriginal)
+            let response = try await session.translate(GlossaryStore.shared.apply(replyOriginal, from: mine.id, to: source.id))
             replyTranslated = response.targetText
             replyFile = try await voiceMaker.make(text: response.targetText, localeID: source.locale,
                                                   fileName: "Cevap-\(source.id)-\(Int(Date().timeIntervalSince1970))")

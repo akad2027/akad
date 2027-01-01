@@ -1,4 +1,4 @@
-// Talk & Translate · v0.12
+// Talk & Translate · v0.13
 // Canlı karşılıklı konuşma: ekran ikiye bölünür, üst yarı karşı taraf için ters döner.
 import SwiftUI
 import Translation
@@ -98,6 +98,9 @@ struct LiveConversationView: View {
         let dark = side == .other
         let autoHere = auto && listener.isRunning && listener.partialLanguage?.id == lang.id && !listener.partial.isEmpty
         let listening = active == side || autoHere
+        // Sırayla konuşma: diğer taraf konuşurken ya da çeviri okunurken bu taraf bekler
+        let mustWait = auto && listener.isRunning && !listening
+            && (speaker.isSpeaking || (!listener.partial.isEmpty && listener.partialLanguage?.id != lang.id))
         let primary: Color = dark ? .white : Theme.ink
         let secondary: Color = dark ? Theme.nightMuted : Theme.muted
 
@@ -109,12 +112,18 @@ struct LiveConversationView: View {
                     .padding(.horizontal, 12).padding(.vertical, 6)
                     .background(Capsule().fill(dark ? Theme.nightChip : Theme.accentSoft))
                 Spacer()
-                if auto && listener.isRunning && !listening {
+                if auto && listener.isRunning && !listening && !mustWait {
                     LevelMeter(level: listener.level, color: dark ? Theme.nightText : Theme.green)
                 }
-                Text(listening ? lang.listening : (auto ? "\(lang.flag) Otomatik" : lang.tapToSpeak))
-                    .font(.system(size: 12))
-                    .foregroundStyle(secondary)
+                if mustWait {
+                    Text("\(speaker.isSpeaking ? "🔊 " : "✋ ")\(lang.pleaseWait)")
+                        .font(.system(size: 14, weight: .bold))
+                        .foregroundStyle(Theme.live)
+                } else {
+                    Text(listening ? lang.listening : (auto ? "\(lang.flag) Otomatik" : lang.tapToSpeak))
+                        .font(.system(size: 12))
+                        .foregroundStyle(secondary)
+                }
             }
 
             Spacer(minLength: 0)
@@ -133,6 +142,8 @@ struct LiveConversationView: View {
                             .font(.system(size: 26, weight: .bold))
                             .foregroundStyle(primary)
                             .minimumScaleFactor(0.6)
+                        CheckWarnings(original: shown.original, translated: shown.translated,
+                                      from: side == .me ? other : mine, to: lang, dark: dark)
                     }
                 } else {
                     Text(auto && listener.isRunning ? lang.listening : lang.tapToSpeak)
@@ -360,8 +371,9 @@ struct LiveConversationView: View {
     private func translate(using session: TranslationSession, toOther: Bool) async {
         let text = toOther ? pendingToOther : pendingToMine
         guard !text.isEmpty else { return }
+        let prepared = GlossaryStore.shared.apply(text, from: toOther ? mine.id : other.id, to: toOther ? other.id : mine.id)
         do {
-            let response = try await session.translate(text)
+            let response = try await session.translate(prepared)
             await MainActor.run {
                 if toOther {
                     forOther = Utterance(original: text, translated: response.targetText)

@@ -1,4 +1,4 @@
-// Talk & Translate · v0.12
+// Talk & Translate · v0.13
 import Foundation
 
 struct AppLanguage: Identifiable, Hashable {
@@ -15,6 +15,13 @@ struct AppLanguage: Identifiable, Hashable {
     let listening: String
 
     var language: Locale.Language { Locale.Language(identifier: id) }
+
+    /// Diğer taraf konuşurken ya da çeviri okunurken o tarafa gösterilen "bekleyin"
+    var pleaseWait: String {
+        ["tr": "Lütfen bekleyin…", "en": "Please wait…", "it": "Attendi, per favore…", "de": "Bitte warten…",
+         "fr": "Veuillez patienter…", "es": "Espere, por favor…", "ru": "Пожалуйста, подождите…",
+         "ar": "يرجى الانتظار…"][id] ?? "Please wait…"
+    }
 
     /// "Tekrar oku" düğmesinin o dildeki adı (karşı taraf kendi dilinde görür)
     var repeatLabel: String {

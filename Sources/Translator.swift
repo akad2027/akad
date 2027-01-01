@@ -1,4 +1,4 @@
-// Talk & Translate · v0.12
+// Talk & Translate · v0.13
 // Sıralı çeviri kuyruğu: istenen her dil çiftini iPhone'un çeviri motoruyla tek tek çevirir.
 // Kullanım: görünümde  .translationTask(translator.config) { await translator.run($0) }
 import SwiftUI
@@ -23,8 +23,10 @@ final class Translator: ObservableObject {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return nil }
         if source.id == target.id { return trimmed }
+        // Sektör sözlüğü: terimleri istenen karşılıklarıyla değiştir
+        let prepared = GlossaryStore.shared.apply(trimmed, from: source.id, to: target.id)
         return await withCheckedContinuation { continuation in
-            queue.append(Job(text: trimmed, source: source.language, target: target.language) {
+            queue.append(Job(text: prepared, source: source.language, target: target.language) {
                 continuation.resume(returning: $0)
             })
             pump()

@@ -1,4 +1,4 @@
-// Talk & Translate · v0.12
+// Talk & Translate · v0.13
 // Dinle: karşı taraf konuşurken çeviriyi sürekli kulaklığınıza verir ve canlı altyazı olarak akıtır.
 // Düğmeye basmak gerekmez; telefon cepte, ekran kapalıyken de dinlemeye devam eder.
 import SwiftUI
@@ -165,6 +165,7 @@ struct ListenView: View {
                 Text("\(mine.flag)  \(translated)")
                     .font(.system(size: bigText ? 30 : 20, weight: .bold))
                     .foregroundStyle(Theme.ink)
+                CheckWarnings(original: caption.original, translated: translated, from: caption.from, to: mine)
                 HStack {
                     Spacer()
                     RepeatButton(language: mine, compact: true) { slow in
