@@ -111,3 +111,7 @@ Konuşma tanıma, çeviri ve sesli okuma iPhone'un kendi ücretsiz motorlarıyla
 ## v0.14 · Kamera ve belge düzeltmesi
 - Çeviri olmazsa kaynak dili iPhone'un çeviri motoru algılayarak yeniden denenir; yine olmazsa gerçek hata mesajı gösterilir.
 - Kamera kapandıktan sonra işlenir; sonuçlar fotoğrafın üstünde görünür; başarısız kartlarda yanlış uyarı çıkmaz.
+
+## v0.15 · Kamera ve belge: çeviri yönü
+- Hedef dil varsayılan olarak sizin diliniz (Türkçe); üstten değiştirilebilir.
+- Her paragrafın dili ayrı algılanır; zaten Türkçe olan paragraflar olduğu gibi kalır (ekran görüntüsündeki Türkçe düğme yazıları artık metni yanlış yöne çevirtmez).

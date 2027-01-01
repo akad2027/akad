@@ -1,4 +1,4 @@
-// Talk & Translate · v0.14
+// Talk & Translate · v0.15
 // Kamera ve belge: yazı yazın, fotoğraf çekin/seçin (menü, tabela, ekran) ya da PDF açın; iPhone'un
 // yerleşik yazı tanıması (Vision) ve çeviri motoruyla, ücretsiz ve internetsiz çevrilir.
 import SwiftUI
@@ -12,6 +12,8 @@ struct TextBlock: Identifiable, Equatable {
     let id = UUID()
     let original: String
     var translated: String?
+    /// Bu paragrafın algılanan dili
+    var from: AppLanguage?
 }
 
 enum TextExtractor {
@@ -185,17 +187,17 @@ struct TextTranslateView: View {
     @State private var showCamera = false
     @State private var showImporter = false
     @State private var blocks: [TextBlock] = []
+    /// nil: her paragrafın dili ayrı ayrı otomatik algılanır
     @State private var source: AppLanguage?
+    @State private var targetID: String?
     @State private var working = false
     @State private var progress = ""
     @State private var notice: String?
     @State private var copied = false
     @FocusState private var editorFocused: Bool
 
-    private var target: AppLanguage {
-        guard let source else { return mine }
-        return source.id == mine.id ? other : mine
-    }
+    /// Çeviri hedefi: varsayılan olarak sizin diliniz (Türkçe); üstten değiştirilebilir
+    private var target: AppLanguage { AppLanguage.find(targetID ?? mine.id) }
 
     var body: some View {
         ScrollView {
@@ -378,6 +380,13 @@ struct TextTranslateView: View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 8) {
                 Menu {
+                    Button {
+                        source = nil
+                        Task { await translateAll() }
+                    } label: {
+                        Label("Otomatik algıla", systemImage: source == nil ? "checkmark" : "sparkles")
+                    }
+                    Divider()
                     ForEach(AppLanguage.all) { lang in
                         Button("\(lang.flag)  \(lang.name)") {
                             source = lang
@@ -386,7 +395,7 @@ struct TextTranslateView: View {
                     }
                 } label: {
                     HStack(spacing: 4) {
-                        Text("\(source?.flag ?? "🌐") \(source?.name ?? "Dil")")
+                        Text(source.map { "\($0.flag) \($0.name)" } ?? "🌐 Otomatik")
                         Image(systemName: "chevron.down").font(.system(size: 11, weight: .bold))
                     }
                     .font(.system(size: 14, weight: .bold))
@@ -396,9 +405,25 @@ struct TextTranslateView: View {
                 }
                 .disabled(working)
                 Image(systemName: "arrow.right").font(.system(size: 12, weight: .bold)).foregroundStyle(Theme.muted)
-                Text("\(target.flag) \(target.name)")
+                Menu {
+                    ForEach(AppLanguage.all) { lang in
+                        Button("\(lang.flag)  \(lang.name)") {
+                            targetID = lang.id
+                            Task { await translateAll() }
+                        }
+                    }
+                } label: {
+                    HStack(spacing: 4) {
+                        Text("\(target.flag) \(target.name)")
+                        Image(systemName: "chevron.down").font(.system(size: 11, weight: .bold))
+                    }
                     .font(.system(size: 14, weight: .bold))
                     .foregroundStyle(Theme.ink)
+                    .padding(.horizontal, 12).padding(.vertical, 8)
+                    .background(Capsule().fill(Theme.card))
+                    .overlay(Capsule().stroke(Theme.line))
+                }
+                .disabled(working)
                 Spacer()
             }
 
@@ -411,8 +436,8 @@ struct TextTranslateView: View {
                         Text(t)
                             .font(.system(size: 17, weight: .semibold))
                             .foregroundStyle(Theme.ink)
-                        if let source {
-                            CheckWarnings(original: block.original, translated: t, from: source, to: target)
+                        if let from = block.from, from.id != target.id {
+                            CheckWarnings(original: block.original, translated: t, from: from, to: target)
                         }
                     } else if working {
                         ProgressView().controlSize(.small)
@@ -484,12 +509,11 @@ struct TextTranslateView: View {
         }
         if total >= 20_000 { notice = "Metin uzun olduğu için ilk bölümü çevrildi." }
         blocks = kept.map { TextBlock(original: $0, translated: nil) }
-        source = TextExtractor.detect(kept.joined(separator: " ")) ?? other
+        source = nil   // her paragrafın dili ayrı algılanır
         await translateAll()
     }
 
     private func translateAll() async {
-        guard let source else { return }
         translator.cancelAll()
         for i in blocks.indices { blocks[i].translated = nil }
         working = true
@@ -497,10 +521,18 @@ struct TextTranslateView: View {
         var failed = false
         for i in blocks.indices {
             progress = blocks.count > 1 ? "Çevriliyor… \(i + 1)/\(blocks.count)" : "Çevriliyor…"
-            var result = await translator.translate(blocks[i].original, from: source, to: to)
+            let original = blocks[i].original
+            let from = source ?? TextExtractor.detect(original) ?? (to.id == other.id ? mine : other)
+            blocks[i].from = from
+            if from.id == to.id {
+                // Zaten hedef dilde (ör. ekrandaki Türkçe düğme yazıları): olduğu gibi bırak
+                blocks[i].translated = original
+                continue
+            }
+            var result = await translator.translate(original, from: from, to: to)
             if result == nil {
                 // Dil tahmini yanlış olabilir: kaynak dili iPhone'un çeviri motoru algılasın
-                result = await translator.translateDetectingSource(blocks[i].original, to: to)
+                result = await translator.translateDetectingSource(original, to: to)
             }
             guard i < blocks.count else { break }
             if let result {

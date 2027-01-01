@@ -1,4 +1,4 @@
-// Talk & Translate · v0.14
+// Talk & Translate · v0.15
 // Uzaktan: farklı yerlerdeki iki kişi kendi dilinde konuşur; karşı taraf kendi dilinde okur ve dinler.
 import SwiftUI
 

@@ -1,4 +1,4 @@
-// Talk & Translate · v0.14
+// Talk & Translate · v0.15
 // Profesyonel: sektör sözlükleri, kendi terimleriniz ve kritik bilgi uyarısı.
 import SwiftUI
 
