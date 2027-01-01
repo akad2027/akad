@@ -1,4 +1,4 @@
-// AKAD Çeviri · v0.1
+// Talk & Translate · v0.2
 import SwiftUI
 
 struct HomeView: View {
@@ -21,7 +21,7 @@ struct HomeView: View {
                         soonCard(icon: "record.circle", tint: Color(hex: 0xC02626), soft: Color(hex: 0xFDECEC),
                                  title: "Görüşme kaydı", text: "Yazıya döker, çevirir, özetler")
                     }
-                    Text("Sürüm 0.1 · Çeviri iPhone'unuzun kendi motoruyla yapılır.")
+                    Text("Sürüm 0.2 · Çeviri iPhone'unuzun kendi motoruyla yapılır.")
                         .font(.footnote)
                         .foregroundStyle(Theme.muted)
                         .frame(maxWidth: .infinity)
@@ -41,7 +41,7 @@ struct HomeView: View {
                 .frame(width: 36, height: 36)
                 .overlay(Image(systemName: "character.bubble").foregroundStyle(.white).font(.system(size: 17, weight: .semibold)))
                 .accessibilityHidden(true)
-            Text("AKAD Çeviri")
+            Text("Talk & Translate")
                 .font(.system(size: 20, weight: .heavy))
                 .foregroundStyle(Theme.ink)
             Spacer()

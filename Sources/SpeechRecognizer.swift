@@ -1,4 +1,4 @@
-// AKAD Çeviri · v0.1
+// Talk & Translate · v0.2
 // iPhone'un yerleşik konuşma tanıma motoru (ücretsiz).
 import Foundation
 import Speech

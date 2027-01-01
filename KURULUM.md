@@ -1,11 +1,11 @@
-# AKAD Çeviri · v0.1 kurulum rehberi
+# Talk & Translate · v0.2 kurulum rehberi
 
 Bu sürümde: ana ekran ve **canlı karşılıklı konuşma** (Türkçe ↔ İngilizce, İtalyanca, Almanca, Fransızca, İspanyolca, Rusça, Arapça).
 Konuşma tanıma, çeviri ve sesli okuma iPhone'un kendi ücretsiz motorlarıyla yapılır. iOS 18 veya üstü gerekir.
 
 ## 1. App Store Connect: uygulama kaydı
 1. https://appstoreconnect.apple.com → **Uygulamalar** → **+** → **Yeni Uygulama**
-2. Platform: iOS · Ad: **AKAD Çeviri** · Birincil dil: Türkçe
+2. Platform: iOS · Ad: **Talk & Translate: Live Voice** · Birincil dil: Türkçe
 3. Paket Kimliği (Bundle ID): listede yoksa önce https://developer.apple.com/account/resources/identifiers adresinden
    **com.akadotomasyon.ceviri** kimliğini oluşturun (Explicit, ek yetenek gerekmez).
 4. SKU: `akad-ceviri` · Kullanıcı erişimi: Tam erişim → **Oluştur**
@@ -26,11 +26,11 @@ Konuşma tanıma, çeviri ve sesli okuma iPhone'un kendi ücretsiz motorlarıyla
 3. **Applications → Add application → GitHub** → bu projenin deposunu seçin.
 
 ## 4. Projede doldurulacak tek yer
-`codemagic.yaml` içinde `APP_STORE_APPLE_ID: 0000000000` satırına 1. adımdaki Apple ID numarasını yazın.
+`codemagic.yaml` içindeki `APP_STORE_APPLE_ID` doldu: 6855066312.
 
 ## 5. Derleme ve test
-1. Codemagic'te uygulamayı açın → **Start new build** → iş akışı: **AKAD Çeviri → TestFlight**
+1. Codemagic'te uygulamayı açın → **Start new build** → iş akışı: **Talk & Translate → TestFlight**
 2. Yaklaşık 15–25 dakika sonra sürüm App Store Connect'e yüklenir; Apple'ın işlemesi birkaç dakika daha sürer.
-3. iPhone'a **TestFlight** uygulamasını indirin, aynı Apple hesabıyla girin → **AKAD Çeviri** → **Yükle**.
+3. iPhone'a **TestFlight** uygulamasını indirin, aynı Apple hesabıyla girin → **Talk & Translate** → **Yükle**.
 
 İlk açılışta mikrofon ve konuşma tanıma izni istenir. İlk çeviride iPhone, dil paketini indirmek için onay ister.

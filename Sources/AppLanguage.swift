@@ -1,4 +1,4 @@
-// AKAD Çeviri · v0.1
+// Talk & Translate · v0.2
 import Foundation
 
 struct AppLanguage: Identifiable, Hashable {
