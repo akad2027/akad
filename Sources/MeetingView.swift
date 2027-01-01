@@ -1,4 +1,4 @@
-// Talk & Translate · v0.5
+// Talk & Translate · v0.6
 // Toplantı: iki telefon ya da 8 kişiye kadar çok dilli sohbet. QR kodla katılım, internetsiz.
 import SwiftUI
 import CoreImage.CIFilterBuiltins
@@ -260,6 +260,14 @@ struct MeetingView: View {
                     Text(translated)
                         .font(.system(size: 20, weight: .bold))
                         .foregroundStyle(Theme.ink)
+                    HStack {
+                        Spacer()
+                        RepeatButton(language: mine, compact: true) { slow in
+                            if !ContinuousListener.headphonesConnected && listener.isRunning { listener.setMuted(true) }
+                            speaker.enabled = true
+                            speaker.speak(translated, languageCode: mine.locale, slow: slow)
+                        }
+                    }
                 } else {
                     ProgressView().controlSize(.small)
                 }

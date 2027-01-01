@@ -58,3 +58,8 @@ Konuşma tanıma, çeviri ve sesli okuma iPhone'un kendi ücretsiz motorlarıyla
 - **Sesli mesaj:** mesajın dili artık otomatik algılanır (sizin diliniz ya da karşı tarafın dili); listede her dil var.
   Mesaj sizin dilinizdeyse karşı tarafın diline çevrilir ve **Çeviriyi sesli hazırla → Sesli gönder** ile ses dosyası olarak gönderilir.
   Telefondaki tanıma olmazsa Apple'ın tanıma hizmetiyle bir kez daha denenir; çok kısa mesajlarda açıklayıcı uyarı verilir.
+
+## v0.6 · Repeat (iki taraflı tekrar)
+- Konuş ekranında her iki yarıda, o tarafın dilinde **Tekrar / Repeat / Ripeti…** düğmesi: son çeviriyi yeniden okur.
+- Dokun: normal hız. **Basılı tut: yavaş okur.** İstenildiği kadar tekrarlanabilir.
+- Dinle altyazılarında ve Toplantı konuşmalarında her çevirinin yanında küçük tekrar düğmesi.

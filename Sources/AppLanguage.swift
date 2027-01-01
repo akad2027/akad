@@ -1,4 +1,4 @@
-// Talk & Translate · v0.5
+// Talk & Translate · v0.6
 import Foundation
 
 struct AppLanguage: Identifiable, Hashable {
@@ -15,6 +15,12 @@ struct AppLanguage: Identifiable, Hashable {
     let listening: String
 
     var language: Locale.Language { Locale.Language(identifier: id) }
+
+    /// "Tekrar oku" düğmesinin o dildeki adı (karşı taraf kendi dilinde görür)
+    var repeatLabel: String {
+        ["tr": "Tekrar", "en": "Repeat", "it": "Ripeti", "de": "Wiederholen", "fr": "Répéter",
+         "es": "Repetir", "ru": "Повторить", "ar": "كرر"][id] ?? "Repeat"
+    }
 
     /// Altyazı ve kartlarda gösterilen bayrak
     var flag: String {

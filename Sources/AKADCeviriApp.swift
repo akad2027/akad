@@ -1,4 +1,4 @@
-// Talk & Translate · v0.5
+// Talk & Translate · v0.6
 import SwiftUI
 
 /// Uygulamaya dışarıdan gelenler: WhatsApp/Dosyalar'dan ses dosyası ya da QR koddan toplantı daveti.

@@ -1,4 +1,4 @@
-// Talk & Translate · v0.5
+// Talk & Translate · v0.6
 // Canlı karşılıklı konuşma: ekran ikiye bölünür, üst yarı karşı taraf için ters döner.
 import SwiftUI
 import Translation
@@ -134,9 +134,20 @@ struct LiveConversationView: View {
             Spacer(minLength: 0)
 
             HStack {
+                Group {
+                    if !shown.translated.isEmpty && !listening {
+                        RepeatButton(language: lang, dark: dark) { slow in
+                            repeatLast(shown.translated, in: lang, slow: slow)
+                        }
+                    } else {
+                        Color.clear.frame(height: 44)
+                    }
+                }
+                .frame(width: 118, alignment: .leading)
                 Spacer()
                 micButton(side, dark: dark, listening: listening)
                 Spacer()
+                Color.clear.frame(width: 118, height: 44)
             }
         }
         .padding(22)
@@ -262,6 +273,17 @@ struct LiveConversationView: View {
             recognizer.start(localeID: side == .me ? mine.locale : other.locale)
             active = recognizer.isRecording ? side : nil
         }
+    }
+
+    // MARK: - Repeat
+
+    /// Son çeviriyi yeniden okur; otomatik modda telefon kendi sesini yeniden çevirmesin diye dinlemeyi susturur.
+    private func repeatLast(_ text: String, in lang: AppLanguage, slow: Bool) {
+        guard !text.isEmpty else { return }
+        if active != nil { return }
+        speaker.enabled = true
+        if auto && listener.isRunning { listener.setMuted(true) }
+        speaker.speak(text, languageCode: lang.locale, slow: slow)
     }
 
     // MARK: - Otomatik (düğmesiz) mod
