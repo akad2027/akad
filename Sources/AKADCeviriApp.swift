@@ -1,4 +1,4 @@
-// Talk & Translate · v0.3
+// Talk & Translate · v0.4
 import SwiftUI
 
 /// WhatsApp'tan ya da Dosyalar'dan "Talk Translate ile aç" denildiğinde gelen ses dosyası.

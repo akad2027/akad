@@ -1,4 +1,4 @@
-// Talk & Translate · v0.3
+// Talk & Translate · v0.4
 import SwiftUI
 
 enum Theme {
@@ -15,6 +15,14 @@ enum Theme {
     static let nightMuted = Color(hex: 0x94A3B8)
     static let accentSoft = Color(hex: 0xE8EEFD)
     static let live = Color(hex: 0xE0622B)
+    static let sky = Color(hex: 0x3B8CF0)
+    static let green = Color(hex: 0x0B7A55)
+    static let danger = Color(hex: 0xB42318)
+
+    /// Rakiplerdeki gibi üstten açık maviye geçen zemin
+    static let skyGround = LinearGradient(
+        colors: [Color(hex: 0xD6E8FF), Color(hex: 0xEEF4FD), Color(hex: 0xF6F7F9)],
+        startPoint: .top, endPoint: .bottom)
 }
 
 extension Color {

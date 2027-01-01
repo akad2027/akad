@@ -1,4 +1,4 @@
-// Talk & Translate · v0.3
+// Talk & Translate · v0.4
 // Canlı karşılıklı konuşma: ekran ikiye bölünür, üst yarı karşı taraf için ters döner.
 import SwiftUI
 import Translation
@@ -17,6 +17,9 @@ struct LiveConversationView: View {
     @Environment(\.dismiss) private var dismiss
     @StateObject private var recognizer = SpeechRecognizer()
     @StateObject private var speaker = Speaker()
+    @StateObject private var listener = ContinuousListener()
+    @StateObject private var translator = Translator()
+    @State private var auto = false
 
     @State private var active: Side?
     @State private var forOther = Utterance()   // üst yarıda, karşı tarafın dilinde
@@ -45,15 +48,25 @@ struct LiveConversationView: View {
         .translationTask(configToMine) { session in
             await translate(using: session, toOther: false)
         }
+        .translationTask(translator.config) { session in
+            await translator.run(session)
+        }
         .task {
             permissionDenied = !(await SpeechRecognizer.requestPermissions())
+            listener.onSegment = { segment in handleAuto(segment) }
+            speaker.onFinish = { listener.setMuted(false) }
+        }
+        .onChange(of: listener.errorMessage) { _, message in
+            if let message { notice = message }
         }
         .onChange(of: recognizer.errorMessage) { _, message in
             if let message { notice = message }
         }
         .onDisappear {
             recognizer.stop()
+            listener.stop()
             speaker.stop()
+            translator.cancelAll()
         }
         .alert("İzin gerekiyor", isPresented: $permissionDenied) {
             Button("Ayarları aç") {
@@ -74,7 +87,8 @@ struct LiveConversationView: View {
         let lang = side == .me ? mine : other
         let shown = side == .me ? forMe : forOther
         let dark = side == .other
-        let listening = active == side
+        let autoHere = auto && listener.isRunning && listener.partialLanguage?.id == lang.id && !listener.partial.isEmpty
+        let listening = active == side || autoHere
         let primary: Color = dark ? .white : Theme.ink
         let secondary: Color = dark ? Theme.nightMuted : Theme.muted
 
@@ -86,7 +100,7 @@ struct LiveConversationView: View {
                     .padding(.horizontal, 12).padding(.vertical, 6)
                     .background(Capsule().fill(dark ? Theme.nightChip : Theme.accentSoft))
                 Spacer()
-                Text(listening ? lang.listening : lang.tapToSpeak)
+                Text(listening ? lang.listening : (auto ? "\(lang.flag) Otomatik" : lang.tapToSpeak))
                     .font(.system(size: 12))
                     .foregroundStyle(secondary)
             }
@@ -95,7 +109,7 @@ struct LiveConversationView: View {
 
             Group {
                 if listening {
-                    Text(recognizer.transcript.isEmpty ? "…" : recognizer.transcript)
+                    Text(autoHere ? listener.partial : (recognizer.transcript.isEmpty ? "…" : recognizer.transcript))
                         .font(.system(size: 22, weight: .semibold))
                         .foregroundStyle(primary)
                 } else if !shown.translated.isEmpty {
@@ -144,7 +158,8 @@ struct LiveConversationView: View {
                     .foregroundStyle(listening ? .white : (dark ? Theme.night : .white))
             }
         }
-        .disabled(translating)
+        .disabled(translating || auto)
+        .opacity(auto ? 0.35 : 1)
         .accessibilityLabel(listening ? "Dinlemeyi bitir" : "\((side == .me ? mine : other).name) konuş")
     }
 
@@ -182,9 +197,22 @@ struct LiveConversationView: View {
 
             Spacer()
 
+            Button { toggleAuto() } label: {
+                HStack(spacing: 5) {
+                    Image(systemName: auto ? "waveform" : "hand.tap")
+                    Text("Otomatik")
+                }
+                .font(.system(size: 13, weight: .bold))
+                .foregroundStyle(auto ? .white : Theme.ink)
+                .padding(.horizontal, 12)
+                .frame(height: 44)
+                .background(RoundedRectangle(cornerRadius: 12).fill(auto ? Theme.green : Theme.ground))
+            }
+            .accessibilityLabel(auto ? "Otomatik modu kapat" : "Otomatik modu aç: düğmesiz konuşma")
+
             Button {
                 speaker.enabled.toggle()
-                if !speaker.enabled { speaker.stop() }
+                if !speaker.enabled { speaker.stop(); listener.setMuted(false) }
             } label: {
                 Image(systemName: speaker.enabled ? "speaker.wave.2.fill" : "speaker.slash.fill")
                     .font(.system(size: 16, weight: .semibold))
@@ -233,6 +261,44 @@ struct LiveConversationView: View {
             speaker.stop()
             recognizer.start(localeID: side == .me ? mine.locale : other.locale)
             active = recognizer.isRecording ? side : nil
+        }
+    }
+
+    // MARK: - Otomatik (düğmesiz) mod
+
+    private func toggleAuto() {
+        notice = nil
+        if auto {
+            listener.stop()
+            auto = false
+        } else {
+            if active != nil { recognizer.stop(); active = nil }
+            speaker.stop()
+            listener.start(languages: [mine, other])
+            auto = listener.isRunning
+        }
+    }
+
+    private func handleAuto(_ segment: ContinuousListener.Segment) {
+        let toOther = segment.language.id == mine.id
+        let target = toOther ? other : mine
+        translating = true
+        Task {
+            let result = await translator.translate(segment.text, from: segment.language, to: target)
+            translating = false
+            guard let result else {
+                notice = "Çeviri yapılamadı. Dil paketinin indirilmesine izin verin ve tekrar deneyin."
+                return
+            }
+            if toOther {
+                forOther = Utterance(original: segment.text, translated: result)
+            } else {
+                forMe = Utterance(original: segment.text, translated: result)
+            }
+            if speaker.enabled {
+                listener.setMuted(true)   // kendi sesini yeniden çevirmesin
+                speaker.speak(result, languageCode: target.locale)
+            }
         }
     }
 

@@ -10,7 +10,7 @@ packages:
     exactVersion: 0.0.4
 settings:
   base:
-    MARKETING_VERSION: "0.3"
+    MARKETING_VERSION: "0.4"
     CURRENT_PROJECT_VERSION: "1"
     VERSIONING_SYSTEM: apple-generic
     SWIFT_VERSION: "5.0"
@@ -38,6 +38,8 @@ targets:
         NSMicrophoneUsageDescription: "Konuşmanızı çevirmek için mikrofon gerekiyor."
         NSSpeechRecognitionUsageDescription: "Söylediklerinizi yazıya dökmek ve çevirmek için konuşma tanıma kullanılır."
         ITSAppUsesNonExemptEncryption: false
+        UIBackgroundModes:
+          - audio
         LSSupportsOpeningDocumentsInPlace: false
         CFBundleDocumentTypes:
           - CFBundleTypeName: Sesli mesaj

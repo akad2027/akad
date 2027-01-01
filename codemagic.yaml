@@ -1,4 +1,4 @@
-# Talk & Translate · v0.3
+# Talk & Translate · v0.4
 # Mac olmadan bulutta derleyip TestFlight'a gönderir.
 workflows:
   ios-testflight:
@@ -33,4 +33,5 @@ workflows:
     publishing:
       app_store_connect:
         auth: integration
-        submit_to_testflight: true
+        # İç test grubu (AKAD Ekip) otomatik dağıtımlı; dış test incelemesine gönderme.
+        submit_to_testflight: false

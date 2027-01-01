@@ -1,4 +1,4 @@
-// Talk & Translate · v0.3
+// Talk & Translate · v0.4
 import Foundation
 
 struct AppLanguage: Identifiable, Hashable {
@@ -15,6 +15,12 @@ struct AppLanguage: Identifiable, Hashable {
     let listening: String
 
     var language: Locale.Language { Locale.Language(identifier: id) }
+
+    /// Altyazı ve kartlarda gösterilen bayrak
+    var flag: String {
+        ["tr": "🇹🇷", "en": "🇬🇧", "it": "🇮🇹", "de": "🇩🇪", "fr": "🇫🇷",
+         "es": "🇪🇸", "ru": "🇷🇺", "ar": "🇸🇦"][id] ?? "🌐"
+    }
 
     static let all: [AppLanguage] = [
         AppLanguage(id: "tr", name: "Türkçe", native: "Türkçe", locale: "tr-TR",

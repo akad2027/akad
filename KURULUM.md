@@ -41,3 +41,10 @@ Konuşma tanıma, çeviri ve sesli okuma iPhone'un kendi ücretsiz motorlarıyla
 - Mesajın dili elle seçilir (varsayılan: ana ekrandaki "Karşı taraf" dili).
 - Cevabınız karşı tarafın diline çevrilir, sesli dosya (.m4a) ya da yazı olarak gönderilir.
 - WhatsApp .opus dosyaları açık kaynak SwiftOGG (Apache 2.0) ile çözülür.
+
+## v0.4 · Konuş (düğmesiz), Dinle, Acil durum
+- **Konuş → Otomatik:** düğmeye basmadan sırayla konuşulur; hangi dilin konuşulduğunu kendisi seçer.
+- **Dinle:** karşı taraf konuşur, çeviri kulaklığa gelir ve canlı altyazı olarak akar. Ekran kapalıyken de çalışır.
+- **Acil durum:** 12 hazır ifade, tam ekran ve sesli; bir kez çevrildikten sonra internetsiz.
+- Hoparlörden çalarken yankı/gürültü azaltma açılır; telefon konuşurken kendi sesini yeniden çevirmez.
+- Codemagic artık dış test incelemesine göndermiyor (kırmızı hata kalktı).

@@ -1,4 +1,4 @@
-// Talk & Translate · v0.3
+// Talk & Translate · v0.4
 import SwiftUI
 
 struct HomeView: View {
@@ -17,27 +17,34 @@ struct HomeView: View {
                 VStack(alignment: .leading, spacing: 16) {
                     header
                     languagePicker
-                    liveCard
+                    talkCard
                     HStack(spacing: 12) {
+                        NavigationLink {
+                            ListenView(mine: mine, other: other)
+                        } label: {
+                            featureCard(icon: "ear.fill", tint: Theme.accent, soft: Theme.accentSoft,
+                                        title: "Dinle", text: "Kulaklıkla sürekli çeviri, canlı altyazı")
+                        }
+                        .buttonStyle(.plain)
                         NavigationLink {
                             VoiceMessageView(mine: mine, initialURL: nil)
                         } label: {
-                            featureCard(icon: "waveform", tint: Color(hex: 0x0B7A55), soft: Color(hex: 0xE3F5EE),
-                                        title: "Sesli mesaj", text: "WhatsApp'tan paylaşın, çevirsin", badge: nil)
+                            featureCard(icon: "waveform", tint: Theme.green, soft: Color(hex: 0xE3F5EE),
+                                        title: "Sesli mesaj", text: "WhatsApp'tan paylaşın, çevirsin")
                         }
                         .buttonStyle(.plain)
-                        featureCard(icon: "record.circle", tint: Color(hex: 0xC02626), soft: Color(hex: 0xFDECEC),
-                                    title: "Görüşme kaydı", text: "Yazıya döker, çevirir, özetler", badge: "Yakında")
                     }
-                    Text("Sürüm 0.3 · Çeviri iPhone'unuzun kendi motoruyla yapılır.")
+                    moreModes
+                    Text("Sürüm 0.4 · Çeviri iPhone'unuzun kendi motoruyla, ücretsiz ve internetsiz yapılır.")
                         .font(.footnote)
                         .foregroundStyle(Theme.muted)
+                        .multilineTextAlignment(.center)
                         .frame(maxWidth: .infinity)
                         .padding(.top, 8)
                 }
                 .padding(20)
             }
-            .background(Theme.ground.ignoresSafeArea())
+            .background(Theme.skyGround.ignoresSafeArea())
             .toolbar(.hidden, for: .navigationBar)
             .navigationDestination(isPresented: $showMessage) {
                 VoiceMessageView(mine: mine, initialURL: messageURL)
@@ -52,17 +59,27 @@ struct HomeView: View {
         }
     }
 
+    // MARK: - Bölümler
+
     private var header: some View {
-        HStack(spacing: 10) {
-            RoundedRectangle(cornerRadius: 10)
-                .fill(Theme.accent)
-                .frame(width: 36, height: 36)
-                .overlay(Image(systemName: "character.bubble").foregroundStyle(.white).font(.system(size: 17, weight: .semibold)))
-                .accessibilityHidden(true)
-            Text("Talk & Translate")
-                .font(.system(size: 20, weight: .heavy))
-                .foregroundStyle(Theme.ink)
-            Spacer()
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 10) {
+                RoundedRectangle(cornerRadius: 10)
+                    .fill(Theme.accent)
+                    .frame(width: 34, height: 34)
+                    .overlay(Image(systemName: "character.bubble").foregroundStyle(.white).font(.system(size: 16, weight: .semibold)))
+                    .accessibilityHidden(true)
+                Text("Talk & Translate")
+                    .font(.system(size: 17, weight: .heavy))
+                    .foregroundStyle(Theme.ink)
+                Spacer()
+            }
+            (Text("Kendi dilinde ").foregroundColor(Theme.ink) + Text("konuş").foregroundColor(Theme.sky))
+                .font(.system(size: 30, weight: .heavy))
+                .padding(.top, 10)
+            Text("Dünyayla iletişim kur.")
+                .font(.system(size: 17, weight: .medium))
+                .foregroundStyle(Theme.body)
         }
         .padding(.top, 8)
     }
@@ -91,12 +108,13 @@ struct HomeView: View {
     private func languageMenu(title: String, selection: Binding<String>, exclude: String) -> some View {
         Menu {
             ForEach(AppLanguage.all.filter { $0.id != exclude }) { lang in
-                Button(lang.name) { selection.wrappedValue = lang.id }
+                Button("\(lang.flag)  \(lang.name)") { selection.wrappedValue = lang.id }
             }
         } label: {
+            let lang = AppLanguage.find(selection.wrappedValue)
             VStack(spacing: 1) {
                 Text(title).font(.system(size: 11, weight: .semibold)).foregroundStyle(Theme.muted)
-                Text(AppLanguage.find(selection.wrappedValue).name)
+                Text("\(lang.flag) \(lang.name)")
                     .font(.system(size: 16, weight: .bold))
                     .foregroundStyle(Theme.ink)
             }
@@ -105,7 +123,7 @@ struct HomeView: View {
         }
     }
 
-    private var liveCard: some View {
+    private var talkCard: some View {
         NavigationLink {
             LiveConversationView(mine: mine, other: other)
         } label: {
@@ -116,14 +134,14 @@ struct HomeView: View {
                         .frame(width: 44, height: 44)
                         .overlay(Image(systemName: "mic.fill").foregroundStyle(.white).font(.system(size: 20)))
                     Spacer()
-                    Text("Canlı")
+                    Text("Düğmesiz")
                         .font(.system(size: 12, weight: .bold))
                         .padding(.horizontal, 10).padding(.vertical, 5)
                         .background(Capsule().fill(.white.opacity(0.15)))
                 }
-                Text("Karşılıklı konuşma")
-                    .font(.system(size: 21, weight: .heavy))
-                Text("Telefonu masaya koyun, sırayla konuşun. Çeviri hem yazılı hem sesli.")
+                Text("Konuş")
+                    .font(.system(size: 24, weight: .heavy))
+                Text("Telefonu masaya koyun, sırayla konuşun. Dili kendisi anlar; çeviri hem yazılı hem sesli.")
                     .font(.system(size: 14))
                     .foregroundStyle(Color(hex: 0xDCE6FF))
                     .multilineTextAlignment(.leading)
@@ -131,12 +149,76 @@ struct HomeView: View {
             .foregroundStyle(.white)
             .padding(18)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(RoundedRectangle(cornerRadius: 22).fill(Theme.accent))
+            .background(
+                RoundedRectangle(cornerRadius: 22)
+                    .fill(LinearGradient(colors: [Theme.sky, Theme.accent], startPoint: .topLeading, endPoint: .bottomTrailing))
+            )
+            .shadow(color: Theme.accent.opacity(0.25), radius: 14, y: 8)
         }
         .buttonStyle(.plain)
     }
 
-    private func featureCard(icon: String, tint: Color, soft: Color, title: String, text: String, badge: String?) -> some View {
+    private var moreModes: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("Diğer modlar")
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundStyle(Theme.muted)
+                .padding(.leading, 4)
+            VStack(spacing: 0) {
+                NavigationLink {
+                    EmergencyView(mine: mine, other: other)
+                } label: {
+                    modeRow(icon: "cross.case.fill", tint: Theme.danger, title: "Acil durum",
+                            text: "Hazır ifadeler, internetsiz", badge: nil)
+                }
+                .buttonStyle(.plain)
+                Divider().padding(.leading, 66)
+                modeRow(icon: "person.3.fill", tint: Color(hex: 0x7C3AED), title: "Toplantı",
+                        text: "İki telefon ve çok dilli toplantı, QR ile", badge: "Yakında")
+                Divider().padding(.leading, 66)
+                modeRow(icon: "gearshape.2.fill", tint: Color(hex: 0xD97706), title: "Profesyonel",
+                        text: "Sektör sözlüğü ve kritik bilgi kontrolü", badge: "Yakında")
+                Divider().padding(.leading, 66)
+                modeRow(icon: "camera.fill", tint: Color(hex: 0x0891B2), title: "Kamera ve belge",
+                        text: "Menü, tabela, PDF ve yazı çevirisi", badge: "Yakında")
+            }
+            .background(RoundedRectangle(cornerRadius: 20).fill(Theme.card))
+            .overlay(RoundedRectangle(cornerRadius: 20).stroke(Theme.line))
+        }
+    }
+
+    private func modeRow(icon: String, tint: Color, title: String, text: String, badge: String?) -> some View {
+        HStack(spacing: 12) {
+            Image(systemName: icon)
+                .font(.system(size: 17, weight: .semibold))
+                .foregroundStyle(.white)
+                .frame(width: 40, height: 40)
+                .background(Circle().fill(tint))
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title).font(.system(size: 16, weight: .bold)).foregroundStyle(Theme.ink)
+                Text(text).font(.system(size: 13)).foregroundStyle(Theme.body)
+            }
+            Spacer()
+            if let badge {
+                Text(badge)
+                    .font(.system(size: 11, weight: .bold))
+                    .foregroundStyle(Theme.body)
+                    .padding(.horizontal, 8).padding(.vertical, 4)
+                    .background(Capsule().fill(Theme.ground))
+            } else {
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 13, weight: .bold))
+                    .foregroundStyle(Theme.muted)
+            }
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 12)
+        .contentShape(Rectangle())
+        .opacity(badge == nil ? 1 : 0.75)
+        .accessibilityElement(children: .combine)
+    }
+
+    private func featureCard(icon: String, tint: Color, soft: Color, title: String, text: String) -> some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack {
                 RoundedRectangle(cornerRadius: 13)
@@ -144,23 +226,16 @@ struct HomeView: View {
                     .frame(width: 44, height: 44)
                     .overlay(Image(systemName: icon).foregroundStyle(tint).font(.system(size: 19, weight: .semibold)))
                 Spacer()
-                if let badge {
-                    Text(badge)
-                        .font(.system(size: 11, weight: .bold))
-                        .foregroundStyle(Theme.body)
-                        .padding(.horizontal, 8).padding(.vertical, 4)
-                        .background(Capsule().fill(Theme.ground))
-                } else {
-                    Image(systemName: "chevron.right")
-                        .font(.system(size: 13, weight: .bold))
-                        .foregroundStyle(Theme.muted)
-                }
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 13, weight: .bold))
+                    .foregroundStyle(Theme.muted)
             }
-            Text(title).font(.system(size: 16, weight: .bold)).foregroundStyle(Theme.ink)
+            Text(title).font(.system(size: 17, weight: .bold)).foregroundStyle(Theme.ink)
             Text(text).font(.system(size: 13)).foregroundStyle(Theme.body)
+                .fixedSize(horizontal: false, vertical: true)
         }
         .padding(16)
-        .frame(maxWidth: .infinity, minHeight: 138, alignment: .topLeading)
+        .frame(maxWidth: .infinity, minHeight: 150, alignment: .topLeading)
         .background(RoundedRectangle(cornerRadius: 20).fill(Theme.card))
         .overlay(RoundedRectangle(cornerRadius: 20).stroke(Theme.line))
         .accessibilityElement(children: .combine)

@@ -1,12 +1,21 @@
-// Talk & Translate · v0.3
+// Talk & Translate · v0.4
 // iPhone'un yerleşik sesli okuma motoru (ücretsiz).
 import Foundation
 import AVFoundation
 
 @MainActor
-final class Speaker: ObservableObject {
+final class Speaker: NSObject, ObservableObject, AVSpeechSynthesizerDelegate {
     @Published var enabled = true
+    @Published private(set) var isSpeaking = false
+    /// Okuma bittiğinde (ya da durdurulduğunda) çağrılır.
+    var onFinish: (() -> Void)?
+
     private let synthesizer = AVSpeechSynthesizer()
+
+    override init() {
+        super.init()
+        synthesizer.delegate = self
+    }
 
     func speak(_ text: String, languageCode: String) {
         guard enabled, !text.isEmpty else { return }
@@ -14,10 +23,25 @@ final class Speaker: ObservableObject {
         let utterance = AVSpeechUtterance(string: text)
         utterance.voice = AVSpeechSynthesisVoice(language: languageCode)
         utterance.rate = AVSpeechUtteranceDefaultSpeechRate
+        isSpeaking = true
         synthesizer.speak(utterance)
     }
 
     func stop() {
         synthesizer.stopSpeaking(at: .immediate)
+    }
+
+    nonisolated func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didFinish utterance: AVSpeechUtterance) {
+        Task { @MainActor in self.finished() }
+    }
+
+    nonisolated func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didCancel utterance: AVSpeechUtterance) {
+        Task { @MainActor in self.finished() }
+    }
+
+    private func finished() {
+        guard !synthesizer.isSpeaking else { return }
+        isSpeaking = false
+        onFinish?()
     }
 }
