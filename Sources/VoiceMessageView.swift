@@ -1,4 +1,4 @@
-// Talk & Translate · v0.10
+// Talk & Translate · v0.11
 // Sesli mesaj: WhatsApp'tan paylaşılan (ya da dosyadan seçilen) sesli mesajı yazıya döker, çevirir;
 // cevabınızı karşı tarafın diline çevirip sesli mesaj dosyası olarak gönderilmeye hazırlar.
 import SwiftUI

@@ -1,4 +1,4 @@
-// Talk & Translate · v0.10
+// Talk & Translate · v0.11
 // Dinle: karşı taraf konuşurken çeviriyi sürekli kulaklığınıza verir ve canlı altyazı olarak akıtır.
 // Düğmeye basmak gerekmez; telefon cepte, ekran kapalıyken de dinlemeye devam eder.
 import SwiftUI

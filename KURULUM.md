@@ -92,3 +92,7 @@ Konuşma tanıma, çeviri ve sesli okuma iPhone'un kendi ücretsiz motorlarıyla
 - Telefon içi tanıma sonuç vermezse (ses geldiği hâlde 3 sn yazı yoksa ya da hata olursa) Apple'ın tanıma hizmetine kendiliğinden geçer.
 - Tekrarlayan hatalar ekranda yazılır.
 - Otomatik modda ve Dinle'de ses göstergesi: konuşunca çubuklar oynar.
+
+## v0.11 · Otomatik modda dil değişimi
+- Ses gelip durduğunda, o dilde hiçbir kelime çıkmasa bile cümle bitmiş sayılır ve kayıt diğer dilde tanınır
+  (Türkçe dinlerken İngilizce konuşulursa artık yakalanır).

@@ -1,4 +1,4 @@
-// Talk & Translate · v0.10
+// Talk & Translate · v0.11
 // İki telefon / çok dilli toplantı: yakındaki iPhone'lar internetsiz, sunucusuz bağlanır (Wi-Fi/Bluetooth).
 // Herkes kendi dilinde konuşur; konuşanın telefonu yazıya döker ve metni gönderir,
 // her telefon metni kendi diline çevirir. En fazla 8 kişi.

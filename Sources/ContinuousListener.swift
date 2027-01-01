@@ -1,4 +1,4 @@
-// Talk & Translate · v0.10
+// Talk & Translate · v0.11
 // Düğmesiz, sürekli dinleme. Konuşmanın bitişini kendisi anlar.
 // İki dil verilirse: tek tanıma motoruyla en son konuşulan dilde dinler; cümle bitince sonuç
 // diğer dile benziyorsa AYNI KAYDI diğer dilde de tanır ve en güvenilir olanı seçer.
@@ -18,12 +18,13 @@ private final class BufferFanout: @unchecked Sendable {
     private var frames: AVAudioFrameCount = 0
     private var level: Float = 0
     private var voiceSeconds: Double = 0
+    private var lastVoice = Date.distantPast
     var maxFrames: AVAudioFrameCount = 48_000 * 45
 
-    /// Son ses seviyesi (0…1) ve bu istekten beri konuşma sesi duyulan süre
-    func meter() -> (level: Float, voiceSeconds: Double) {
+    /// Son ses seviyesi (0…1), bu istekten beri konuşma sesi duyulan süre ve son sesten beri geçen süre
+    func meter() -> (level: Float, voiceSeconds: Double, sinceVoice: TimeInterval) {
         lock.lock(); defer { lock.unlock() }
-        return (level, voiceSeconds)
+        return (level, voiceSeconds, Date().timeIntervalSince(lastVoice))
     }
 
     func setRequest(_ new: SFSpeechAudioBufferRecognitionRequest?, record: Bool) {
@@ -56,7 +57,10 @@ private final class BufferFanout: @unchecked Sendable {
         let seconds = buffer.format.sampleRate > 0 ? Double(buffer.frameLength) / buffer.format.sampleRate : 0
         lock.lock()
         level = min(1, rms * 12)
-        if rms > 0.015 && !muted { voiceSeconds += seconds }
+        if rms > 0.02 && !muted {
+            voiceSeconds += seconds
+            lastVoice = Date()
+        }
         let target = muted ? nil : request
         if recording && !muted && frames < maxFrames, let copy = Self.copy(buffer) {
             buffers.append(copy)
@@ -322,13 +326,11 @@ final class ContinuousListener: ObservableObject {
         level = isRunning ? meter.level : 0
         guard isRunning, !muted, !ending else { return }
         let now = Date()
-        // Ses geliyor ama telefon içi tanıma 3 sn'dir hiçbir şey yazmıyorsa Apple'ın tanıma hizmetine geç
-        if currentOnDevice && lastText.isEmpty && meter.voiceSeconds > 3, let lang = current {
-            serverFor.insert(lang.id)
-            beginSegment()
-            return
-        }
         if !lastText.isEmpty && now.timeIntervalSince(lastChange) >= pauseToFinish {
+            finishSegment()
+        } else if lastText.isEmpty && meter.voiceSeconds >= 0.6 && meter.sinceVoice >= pauseToFinish {
+            // Ses geldi ve durdu ama bu dilde hiçbir kelime çıkmadı: büyük ihtimalle diğer dil konuşuldu.
+            // Cümleyi bitir; kayıt diğer dilde tanınacak.
             finishSegment()
         } else if now.timeIntervalSince(segmentStart) > 45 {
             if lastText.isEmpty { beginSegment() } else { finishSegment() }
@@ -380,6 +382,10 @@ final class ContinuousListener: ObservableObject {
             }
 
             guard self.segmentID == id, self.isRunning else { return }
+            // Hiçbir dilde sonuç çıkmadıysa ve telefon içi tanıma kullanılıyorsa, sonraki cümlede Apple'ın hizmetine geç
+            if best.text.isEmpty && self.currentOnDevice {
+                self.serverFor.insert(lang.id)
+            }
             self.task?.cancel()
             self.partial = ""
             if !best.text.isEmpty {
