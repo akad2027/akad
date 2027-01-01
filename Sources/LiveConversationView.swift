@@ -1,4 +1,4 @@
-// Talk & Translate · v0.9
+// Talk & Translate · v0.10
 // Canlı karşılıklı konuşma: ekran ikiye bölünür, üst yarı karşı taraf için ters döner.
 import SwiftUI
 import Translation
@@ -109,6 +109,9 @@ struct LiveConversationView: View {
                     .padding(.horizontal, 12).padding(.vertical, 6)
                     .background(Capsule().fill(dark ? Theme.nightChip : Theme.accentSoft))
                 Spacer()
+                if auto && listener.isRunning && !listening {
+                    LevelMeter(level: listener.level, color: dark ? Theme.nightText : Theme.green)
+                }
                 Text(listening ? lang.listening : (auto ? "\(lang.flag) Otomatik" : lang.tapToSpeak))
                     .font(.system(size: 12))
                     .foregroundStyle(secondary)

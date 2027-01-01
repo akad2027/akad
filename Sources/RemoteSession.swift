@@ -1,4 +1,4 @@
-// Talk & Translate · v0.9
+// Talk & Translate · v0.10
 // Uzaktan sesli tercüme: iki iPhone farklı şehirlerde/ülkelerde. Ses değil yalnızca yazı taşınır;
 // Apple'ın geliştiricilere ücretsiz verdiği iCloud (CloudKit) altyapısı kullanılır, sunucu kiralanmaz.
 // Metinler görüşme kodundan türetilen anahtarla şifrelenir; kodu bilmeyen okuyamaz.

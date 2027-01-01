@@ -1,4 +1,4 @@
-// Talk & Translate · v0.9
+// Talk & Translate · v0.10
 import SwiftUI
 
 struct SettingsView: View {

@@ -87,3 +87,8 @@ Konuşma tanıma, çeviri ve sesli okuma iPhone'un kendi ücretsiz motorlarıyla
   aynı kayıt diğer dilde de tanınıp en güvenilir sonuç seçilir. Yankı önleme kapatıldı (telefon konuşurken
   dinleme zaten susturuluyor). Konuş/Dinle/Toplantı/Uzaktan hepsi bu motoru kullanır.
 - Otomatik modda ekranda "Konuşmak için dokunun" yerine "Dinliyorum…" yazar.
+
+## v0.10 · Otomatik mod: tanıma yedeği ve ses göstergesi
+- Telefon içi tanıma sonuç vermezse (ses geldiği hâlde 3 sn yazı yoksa ya da hata olursa) Apple'ın tanıma hizmetine kendiliğinden geçer.
+- Tekrarlayan hatalar ekranda yazılır.
+- Otomatik modda ve Dinle'de ses göstergesi: konuşunca çubuklar oynar.
