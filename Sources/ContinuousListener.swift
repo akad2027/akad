@@ -154,8 +154,10 @@ final class ContinuousListener: ObservableObject {
     private var currentOnDevice = false
     private var failures = 0
 
+    /// "Yalnızca telefon içinde tanı" şartı bazı iPhone'larda hiç sonuç vermiyor; bu yüzden şart koymuyoruz,
+    /// yolu iPhone kendisi seçer (elle basılan mikrofonla aynı, ücretsiz).
     private func useOnDevice(_ lang: AppLanguage, _ recognizer: SFSpeechRecognizer) -> Bool {
-        recognizer.supportsOnDeviceRecognition && !serverFor.contains(lang.id)
+        false
     }
 
     // MARK: - Başlat / durdur
@@ -381,6 +383,12 @@ final class ContinuousListener: ObservableObject {
                 }
             }
 
+            // Ek güvence: metin açıkça diğer dildeyse (ör. "Hello how are you") o dil sayılır
+            if best.lang.id == lang.id, let other = self.languages.first(where: { $0.id != lang.id }),
+               Self.clearly(other, text: best.text, over: lang) {
+                best = (other, best.text, best.score)
+            }
+
             guard self.segmentID == id, self.isRunning else { return }
             // Hiçbir dilde sonuç çıkmadıysa ve telefon içi tanıma kullanılıyorsa, sonraki cümlede Apple'ın hizmetine geç
             if best.text.isEmpty && self.currentOnDevice {
@@ -433,6 +441,17 @@ final class ContinuousListener: ObservableObject {
         nl.processString(text)
         let languageScore = nl.languageHypotheses(withMaximum: 10)[NLLanguage(rawValue: lang.id)] ?? 0
         return confidence > 0 ? Double(confidence) * 0.6 + languageScore * 0.4 : languageScore
+    }
+
+    /// Metin belirgin biçimde diğer dildeyse true (kısa metinlerde temkinli).
+    private nonisolated static func clearly(_ other: AppLanguage, text: String, over current: AppLanguage) -> Bool {
+        guard text.split(separator: " ").count >= 2 else { return false }
+        let nl = NLLanguageRecognizer()
+        nl.processString(text)
+        let hyps = nl.languageHypotheses(withMaximum: 10)
+        let o = hyps[NLLanguage(rawValue: other.id)] ?? 0
+        let c = hyps[NLLanguage(rawValue: current.id)] ?? 0
+        return o >= 0.7 && o > c * 2
     }
 
     /// Canlı sonuç zayıfsa ya da metin diğer dile benziyorsa diğer dilde de denenmeli.
