@@ -107,3 +107,7 @@ Konuşma tanıma, çeviri ve sesli okuma iPhone'un kendi ücretsiz motorlarıyla
   Terimler çeviriden önce istenen karşılıkla değiştirilir (pastal → marker).
 - **Kritik bilgi kontrolü:** sayılar, tutarlar, para birimleri ve olumsuzluklar çeviride kaybolursa sarı uyarı.
 - **Kamera ve belge:** yazı yazma/yapıştırma, fotoğraf çekme/galeriden seçme (menü, tabela, ekran), PDF/TXT; dil otomatik algılanır.
+
+## v0.14 · Kamera ve belge düzeltmesi
+- Çeviri olmazsa kaynak dili iPhone'un çeviri motoru algılayarak yeniden denenir; yine olmazsa gerçek hata mesajı gösterilir.
+- Kamera kapandıktan sonra işlenir; sonuçlar fotoğrafın üstünde görünür; başarısız kartlarda yanlış uyarı çıkmaz.

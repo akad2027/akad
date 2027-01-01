@@ -1,4 +1,4 @@
-// Talk & Translate · v0.13
+// Talk & Translate · v0.14
 // Sıralı çeviri kuyruğu: istenen her dil çiftini iPhone'un çeviri motoruyla tek tek çevirir.
 // Kullanım: görünümde  .translationTask(translator.config) { await translator.run($0) }
 import SwiftUI
@@ -7,10 +7,12 @@ import Translation
 @MainActor
 final class Translator: ObservableObject {
     @Published var config: TranslationSession.Configuration?
+    /// Son başarısız çevirinin hata açıklaması (ekranda göstermek için)
+    @Published private(set) var lastError: String?
 
     private struct Job {
         let text: String
-        let source: Locale.Language
+        let source: Locale.Language?   // nil: kaynak dili iPhone kendisi algılar
         let target: Locale.Language
         let done: (String?) -> Void
     }
@@ -27,6 +29,18 @@ final class Translator: ObservableObject {
         let prepared = GlossaryStore.shared.apply(trimmed, from: source.id, to: target.id)
         return await withCheckedContinuation { continuation in
             queue.append(Job(text: prepared, source: source.language, target: target.language) {
+                continuation.resume(returning: $0)
+            })
+            pump()
+        }
+    }
+
+    /// Kaynak dili bilinmeyen metni (fotoğraf, belge) çevirir; dili iPhone'un çeviri motoru algılar.
+    func translateDetectingSource(_ text: String, to target: AppLanguage) async -> String? {
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return nil }
+        return await withCheckedContinuation { continuation in
+            queue.append(Job(text: trimmed, source: nil, target: target.language) {
                 continuation.resume(returning: $0)
             })
             pump()
@@ -54,9 +68,15 @@ final class Translator: ObservableObject {
 
     func run(_ session: TranslationSession) async {
         guard let job = current else { return }
-        let result = try? await session.translate(job.text)
+        var text: String?
+        do {
+            text = try await session.translate(job.text).targetText
+            lastError = nil
+        } catch {
+            lastError = error.localizedDescription
+        }
         current = nil
-        job.done(result?.targetText)
+        job.done(text)
         pump()
     }
 }

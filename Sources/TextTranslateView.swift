@@ -1,4 +1,4 @@
-// Talk & Translate · v0.13
+// Talk & Translate · v0.14
 // Kamera ve belge: yazı yazın, fotoğraf çekin/seçin (menü, tabela, ekran) ya da PDF açın; iPhone'un
 // yerleşik yazı tanıması (Vision) ve çeviri motoruyla, ücretsiz ve internetsiz çevrilir.
 import SwiftUI
@@ -205,12 +205,6 @@ struct TextTranslateView: View {
                 }
                 .pickerStyle(.segmented)
 
-                switch mode {
-                case .text: textInput
-                case .photo: photoInput
-                case .document: documentInput
-                }
-
                 if let notice {
                     Text(notice)
                         .font(.system(size: 13, weight: .semibold))
@@ -226,7 +220,15 @@ struct TextTranslateView: View {
                     }
                 }
 
+                // Sonuç, girişin (fotoğrafın) üstünde görünür
                 if !blocks.isEmpty { results }
+
+                switch mode {
+                case .text: textInput
+                case .photo: photoInput
+                case .document: documentInput
+                }
+
             }
             .padding(20)
         }
@@ -250,7 +252,10 @@ struct TextTranslateView: View {
         .fullScreenCover(isPresented: $showCamera) {
             CameraPicker { picked in
                 image = picked
-                Task { await process(await TextExtractor.recognize(picked)) }
+                Task {
+                    try? await Task.sleep(for: .milliseconds(700))   // kamera ekranı kapansın
+                    await process(await TextExtractor.recognize(picked))
+                }
             }
             .ignoresSafeArea()
         }
@@ -402,15 +407,19 @@ struct TextTranslateView: View {
                     Text(block.original)
                         .font(.system(size: 13))
                         .foregroundStyle(Theme.muted)
-                    if let t = block.translated {
+                    if let t = block.translated, !t.isEmpty {
                         Text(t)
                             .font(.system(size: 17, weight: .semibold))
                             .foregroundStyle(Theme.ink)
                         if let source {
                             CheckWarnings(original: block.original, translated: t, from: source, to: target)
                         }
-                    } else {
+                    } else if working {
                         ProgressView().controlSize(.small)
+                    } else {
+                        Text("Çeviri yapılamadı")
+                            .font(.system(size: 13, weight: .semibold))
+                            .foregroundStyle(Theme.danger)
                     }
                 }
                 .textSelection(.enabled)
@@ -459,6 +468,7 @@ struct TextTranslateView: View {
 
     private func process(_ paragraphs: [String]) async {
         notice = nil
+        working = true
         var total = 0
         var kept: [String] = []
         for p in paragraphs.map({ $0.trimmingCharacters(in: .whitespacesAndNewlines) }) where !p.isEmpty {
@@ -487,17 +497,23 @@ struct TextTranslateView: View {
         var failed = false
         for i in blocks.indices {
             progress = blocks.count > 1 ? "Çevriliyor… \(i + 1)/\(blocks.count)" : "Çevriliyor…"
-            let result = await translator.translate(blocks[i].original, from: source, to: to)
+            var result = await translator.translate(blocks[i].original, from: source, to: to)
+            if result == nil {
+                // Dil tahmini yanlış olabilir: kaynak dili iPhone'un çeviri motoru algılasın
+                result = await translator.translateDetectingSource(blocks[i].original, to: to)
+            }
             guard i < blocks.count else { break }
             if let result {
                 blocks[i].translated = result
             } else {
-                blocks[i].translated = "—"
                 failed = true
                 break
             }
         }
-        if failed { notice = "Çeviri yapılamadı. \(source.name) dil paketinin indirilmesine izin verip tekrar deneyin." }
+        if failed {
+            notice = "Çeviri yapılamadı. Üstten metnin dilini seçip tekrar deneyin."
+                + (translator.lastError.map { "\n(\($0))" } ?? "")
+        }
         working = false
         progress = ""
     }

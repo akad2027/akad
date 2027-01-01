@@ -1,4 +1,4 @@
-// Talk & Translate · v0.13
+// Talk & Translate · v0.14
 // Repeat: son çeviriyi yeniden okur. Dokun: normal hız, basılı tut: yavaş.
 // Etiket o tarafın dilinde yazar (Tekrar / Repeat / Ripeti …).
 import SwiftUI
