@@ -1,19 +1,41 @@
-// Talk & Translate · v0.8
-// Düğmesiz, sürekli dinleme. Konuşmanın bitişini kendisi anlar; iki dil verilirse hangisinin
-// konuşulduğunu da kendisi seçer. Gürültü ve yankı azaltma iPhone'un yerleşik ses işlemesiyle yapılır.
+// Talk & Translate · v0.9
+// Düğmesiz, sürekli dinleme. Konuşmanın bitişini kendisi anlar.
+// İki dil verilirse: tek tanıma motoruyla en son konuşulan dilde dinler; cümle bitince sonuç
+// diğer dile benziyorsa AYNI KAYDI diğer dilde de tanır ve en güvenilir olanı seçer.
+// (Aynı anda iki motor çalıştırılmaz; yankı önleme kapalıdır, telefon konuşurken dinleme susturulur.)
 import Foundation
 import AVFoundation
 import Speech
 import NaturalLanguage
 
-/// Mikrofon seslerini o anki tanıma isteklerine dağıtır (ses iş parçacığında çalışır).
+/// Mikrofon seslerini o anki tanıma isteğine verir ve cümlenin kaydını tutar (ses iş parçacığında çalışır).
 private final class BufferFanout: @unchecked Sendable {
     private let lock = NSLock()
-    private var requests: [SFSpeechAudioBufferRecognitionRequest] = []
+    private var request: SFSpeechAudioBufferRecognitionRequest?
     private var muted = false
+    private var recording = false
+    private var buffers: [AVAudioPCMBuffer] = []
+    private var frames: AVAudioFrameCount = 0
+    var maxFrames: AVAudioFrameCount = 48_000 * 45
 
-    func set(_ new: [SFSpeechAudioBufferRecognitionRequest]) {
-        lock.lock(); requests = new; lock.unlock()
+    func setRequest(_ new: SFSpeechAudioBufferRecognitionRequest?, record: Bool) {
+        lock.lock()
+        request = new
+        recording = record
+        buffers = []
+        frames = 0
+        lock.unlock()
+    }
+
+    /// Kaydı alır ve kayıt tutmayı bırakır.
+    func takeRecording() -> [AVAudioPCMBuffer] {
+        lock.lock()
+        let taken = buffers
+        buffers = []
+        frames = 0
+        recording = false
+        lock.unlock()
+        return taken
     }
 
     func setMuted(_ value: Bool) {
@@ -22,9 +44,41 @@ private final class BufferFanout: @unchecked Sendable {
 
     func append(_ buffer: AVAudioPCMBuffer) {
         lock.lock()
-        let targets = muted ? [] : requests
+        let target = muted ? nil : request
+        if recording && !muted && frames < maxFrames, let copy = Self.copy(buffer) {
+            buffers.append(copy)
+            frames += copy.frameLength
+        }
         lock.unlock()
-        targets.forEach { $0.append(buffer) }
+        target?.append(buffer)
+    }
+
+    private static func copy(_ source: AVAudioPCMBuffer) -> AVAudioPCMBuffer? {
+        guard let copy = AVAudioPCMBuffer(pcmFormat: source.format, frameCapacity: source.frameLength) else { return nil }
+        copy.frameLength = source.frameLength
+        let dst = UnsafeMutableAudioBufferListPointer(copy.mutableAudioBufferList)
+        let src = UnsafeMutableAudioBufferListPointer(UnsafeMutablePointer(mutating: source.audioBufferList))
+        for i in 0..<min(dst.count, src.count) {
+            if let d = dst[i].mData, let s = src[i].mData {
+                memcpy(d, s, Int(min(dst[i].mDataByteSize, src[i].mDataByteSize)))
+            }
+        }
+        return copy
+    }
+}
+
+/// Tek seferlik sonuç kutusu (tanıma geri çağrısı birden çok kez gelebilir).
+private final class OnceResult: @unchecked Sendable {
+    private let lock = NSLock()
+    private var done = false
+    private let finish: ((text: String, confidence: Float)?) -> Void
+    init(_ finish: @escaping ((text: String, confidence: Float)?) -> Void) { self.finish = finish }
+    func resolve(_ value: (text: String, confidence: Float)?) {
+        lock.lock()
+        let first = !done
+        done = true
+        lock.unlock()
+        if first { finish(value) }
     }
 }
 
@@ -51,16 +105,17 @@ final class ContinuousListener: ObservableObject {
     private let fanout = BufferFanout()
     private var languages: [AppLanguage] = []
     private var recognizers: [String: SFSpeechRecognizer] = [:]
-    private var requests: [String: SFSpeechAudioBufferRecognitionRequest] = [:]
-    private var tasks: [String: SFSpeechRecognitionTask] = [:]
-    private var partials: [String: String] = [:]
-    private var finals: [String: (text: String, confidence: Float)] = [:]
+    private var current: AppLanguage?
+    private var request: SFSpeechAudioBufferRecognitionRequest?
+    private var task: SFSpeechRecognitionTask?
+    private var checkTask: SFSpeechRecognitionTask?
     private var segmentID = 0
+    private var lastText = ""
+    private var liveFinal: (text: String, confidence: Float)?
     private var lastChange = Date()
     private var segmentStart = Date()
     private var ending = false
     private var muted = false
-    private var preferred: String?
     private var watchdog: Task<Void, Never>?
 
     // MARK: - Başlat / durdur
@@ -68,18 +123,18 @@ final class ContinuousListener: ObservableObject {
     func start(languages: [AppLanguage]) {
         stop()
         errorMessage = nil
-        self.languages = languages
         recognizers = [:]
         for lang in languages {
             if let r = SFSpeechRecognizer(locale: Locale(identifier: lang.locale)), r.isAvailable {
                 recognizers[lang.id] = r
             }
         }
-        guard !recognizers.isEmpty else {
+        self.languages = languages.filter { recognizers[$0.id] != nil }
+        guard let first = self.languages.first else {
             errorMessage = "Bu dil için konuşma tanıma şu an kullanılamıyor."
             return
         }
-        preferred = languages.first?.id
+        current = first
 
         do {
             let session = AVAudioSession.sharedInstance()
@@ -88,9 +143,13 @@ final class ContinuousListener: ObservableObject {
             try session.setActive(true, options: .notifyOthersOnDeactivation)
 
             let input = engine.inputNode
-            // Hoparlörden çalarken yankı ve gürültü azaltma; kulaklıkta gerek yok.
-            try? input.setVoiceProcessingEnabled(!Self.headphonesConnected)
+            if input.isVoiceProcessingEnabled { try? input.setVoiceProcessingEnabled(false) }
             let format = input.outputFormat(forBus: 0)
+            guard format.sampleRate > 0, format.channelCount > 0 else {
+                errorMessage = "Mikrofon bulunamadı."
+                return
+            }
+            fanout.maxFrames = AVAudioFrameCount(format.sampleRate * 45)
             input.removeTap(onBus: 0)
             let fanout = self.fanout
             input.installTap(onBus: 0, bufferSize: 1024, format: format) { @Sendable buffer, _ in
@@ -117,17 +176,20 @@ final class ContinuousListener: ObservableObject {
     func stop() {
         watchdog?.cancel()
         watchdog = nil
-        fanout.set([])
-        tasks.values.forEach { $0.cancel() }
-        requests.values.forEach { $0.endAudio() }
-        tasks = [:]
-        requests = [:]
+        fanout.setRequest(nil, record: false)
+        task?.cancel()
+        checkTask?.cancel()
+        request?.endAudio()
+        task = nil
+        checkTask = nil
+        request = nil
         if engine.isRunning { engine.stop() }
         engine.inputNode.removeTap(onBus: 0)
         isRunning = false
         partial = ""
         partialLanguage = nil
         ending = false
+        segmentID += 1
     }
 
     /// Telefon konuşurken kendi sesini yeniden çevirmesin diye dinlemeyi susturur.
@@ -137,9 +199,8 @@ final class ContinuousListener: ObservableObject {
         fanout.setMuted(value)
         guard isRunning else { return }
         if value {
-            // yarım kalan cümleyi at
             discardSegment()
-        } else {
+        } else if !ending {
             beginSegment()
         }
     }
@@ -152,130 +213,164 @@ final class ContinuousListener: ObservableObject {
     // MARK: - Cümle döngüsü
 
     private func beginSegment() {
-        tasks.values.forEach { $0.cancel() }
-        tasks = [:]
-        requests = [:]
-        partials = [:]
-        finals = [:]
-        ending = false
+        task?.cancel()
+        request?.endAudio()
         segmentID += 1
         let id = segmentID
+        lastText = ""
+        liveFinal = nil
         lastChange = Date()
         segmentStart = Date()
+        ending = false
         partial = ""
 
-        var newRequests: [SFSpeechAudioBufferRecognitionRequest] = []
-        for lang in languages {
-            guard let recognizer = recognizers[lang.id] else { continue }
-            let request = SFSpeechAudioBufferRecognitionRequest()
-            request.shouldReportPartialResults = true
-            request.addsPunctuation = true
-            if recognizer.supportsOnDeviceRecognition {
-                request.requiresOnDeviceRecognition = true
-            }
-            requests[lang.id] = request
-            newRequests.append(request)
-            let langID = lang.id
-            tasks[lang.id] = recognizer.recognitionTask(with: request) { @Sendable [weak self] result, error in
-                let text = result?.bestTranscription.formattedString
-                let isFinal = result?.isFinal ?? false
-                let confidence: Float = {
-                    guard let segments = result?.bestTranscription.segments, !segments.isEmpty else { return 0 }
-                    return segments.map(\.confidence).reduce(0, +) / Float(segments.count)
-                }()
-                let failed = error != nil && result == nil
-                Task { @MainActor in
-                    self?.handle(langID: langID, segment: id, text: text, isFinal: isFinal,
-                                 confidence: confidence, failed: failed)
-                }
+        guard let lang = current, let recognizer = recognizers[lang.id] else { return }
+        let request = SFSpeechAudioBufferRecognitionRequest()
+        request.shouldReportPartialResults = true
+        request.addsPunctuation = true
+        if recognizer.supportsOnDeviceRecognition { request.requiresOnDeviceRecognition = true }
+        self.request = request
+        task = recognizer.recognitionTask(with: request) { @Sendable [weak self] result, error in
+            let text = result?.bestTranscription.formattedString
+            let isFinal = result?.isFinal ?? false
+            let confidence = Self.averageConfidence(result)
+            let failed = error != nil
+            Task { @MainActor in
+                self?.handleLive(segment: id, text: text, isFinal: isFinal, confidence: confidence, failed: failed)
             }
         }
-        fanout.set(muted ? [] : newRequests)
+        fanout.setRequest(muted ? nil : request, record: languages.count > 1)
     }
 
-    private func handle(langID: String, segment: Int, text: String?, isFinal: Bool, confidence: Float, failed: Bool) {
+    private nonisolated static func averageConfidence(_ result: SFSpeechRecognitionResult?) -> Float {
+        guard let segments = result?.bestTranscription.segments, !segments.isEmpty else { return 0 }
+        return segments.map(\.confidence).reduce(0, +) / Float(segments.count)
+    }
+
+    private func handleLive(segment: Int, text: String?, isFinal: Bool, confidence: Float, failed: Bool) {
         guard segment == segmentID, isRunning else { return }
-        if let text, !text.isEmpty {
-            if partials[langID] != text {
-                partials[langID] = text
-                lastChange = Date()
-            }
-            if langID == (preferred ?? langID) || partials.count == 1 {
-                partial = text
-                partialLanguage = languages.first { $0.id == langID }
-            }
+        if let text, !text.isEmpty, text != lastText {
+            lastText = text
+            lastChange = Date()
+            partial = text
+            partialLanguage = current
         }
-        if isFinal || failed {
-            finals[langID] = (partials[langID] ?? "", isFinal ? confidence : 0)
-            if ending && finals.count >= requests.count { complete() }
+        if (isFinal || failed) && liveFinal == nil {
+            liveFinal = (lastText, isFinal ? confidence : 0)
         }
     }
 
     private func tick() {
         guard isRunning, !muted, !ending else { return }
-        let hasText = partials.values.contains { !$0.isEmpty }
         let now = Date()
-        if hasText && now.timeIntervalSince(lastChange) >= pauseToFinish {
+        if !lastText.isEmpty && now.timeIntervalSince(lastChange) >= pauseToFinish {
             finishSegment()
         } else if now.timeIntervalSince(segmentStart) > 45 {
-            // tanıma isteklerinin süre sınırına takılmamak için yenile
-            if hasText { finishSegment() } else { beginSegment() }
-        }
-    }
-
-    private func finishSegment() {
-        ending = true
-        fanout.set([])
-        requests.values.forEach { $0.endAudio() }
-        let id = segmentID
-        Task { [weak self] in
-            try? await Task.sleep(for: .seconds(2))
-            guard let self, self.segmentID == id, self.ending else { return }
-            self.complete()
+            if lastText.isEmpty { beginSegment() } else { finishSegment() }
         }
     }
 
     private func discardSegment() {
-        fanout.set([])
-        tasks.values.forEach { $0.cancel() }
-        tasks = [:]
-        requests = [:]
-        partials = [:]
-        partial = ""
+        fanout.setRequest(nil, record: false)
+        task?.cancel()
+        checkTask?.cancel()
+        request?.endAudio()
         segmentID += 1
-        ending = false
-    }
-
-    private func complete() {
-        guard ending else { return }
-        ending = false
-        let best = pickBest()
-        tasks.values.forEach { $0.cancel() }
-        if let best {
-            preferred = best.language.id
-            onSegment?(best)
-        }
         partial = ""
-        if isRunning && !muted { beginSegment() }
+        ending = false
     }
 
-    /// İki dil dinleniyorsa en güvenilir sonucu seçer: tanıma güveni + metnin dil analizi.
-    private func pickBest() -> Segment? {
-        var best: (score: Double, segment: Segment)?
-        for lang in languages {
-            let text = (finals[lang.id]?.text).flatMap { $0.isEmpty ? nil : $0 } ?? partials[lang.id] ?? ""
-            let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
-            guard !trimmed.isEmpty else { continue }
-            let confidence = Double(finals[lang.id]?.confidence ?? 0)
-            let recognizer = NLLanguageRecognizer()
-            recognizer.processString(trimmed)
-            let hypotheses = recognizer.languageHypotheses(withMaximum: 10)
-            let languageScore = hypotheses[NLLanguage(rawValue: lang.id)] ?? 0
-            let score = confidence * 0.6 + languageScore * 0.4 + (lang.id == preferred ? 0.02 : 0)
-            if best == nil || score > best!.score {
-                best = (score, Segment(language: lang, text: trimmed))
+    private func finishSegment() {
+        guard let lang = current else { return }
+        ending = true
+        let recording = fanout.takeRecording()
+        fanout.setRequest(nil, record: false)
+        request?.endAudio()
+        let id = segmentID
+
+        Task { [weak self] in
+            guard let self else { return }
+            // Canlı tanımanın son sonucunu bekle (en çok 2 sn)
+            var live = self.liveFinal
+            var waited = 0
+            while live == nil && waited < 40 && self.segmentID == id {
+                try? await Task.sleep(for: .milliseconds(50))
+                waited += 1
+                live = self.liveFinal
+            }
+            guard self.segmentID == id, self.isRunning else { return }
+            let liveText = (live?.text ?? self.lastText).trimmingCharacters(in: .whitespacesAndNewlines)
+            var best = (lang: lang, text: liveText, score: Self.score(liveText, lang: lang, confidence: live?.confidence ?? 0))
+
+            // Diğer dil olabilir mi? Olabilirse aynı kaydı diğer dilde de tanı.
+            if let other = self.languages.first(where: { $0.id != lang.id }), !recording.isEmpty,
+               Self.mightBe(other, text: liveText, current: lang, score: best.score) {
+                if let alt = await self.recognize(recording, in: other), self.segmentID == id {
+                    let altText = alt.text.trimmingCharacters(in: .whitespacesAndNewlines)
+                    let altScore = Self.score(altText, lang: other, confidence: alt.confidence)
+                    if !altText.isEmpty && altScore > best.score {
+                        best = (other, altText, altScore)
+                    }
+                }
+            }
+
+            guard self.segmentID == id, self.isRunning else { return }
+            self.task?.cancel()
+            self.partial = ""
+            if !best.text.isEmpty {
+                self.current = best.lang
+                self.onSegment?(Segment(language: best.lang, text: best.text))
+            }
+            if self.isRunning && !self.muted && self.segmentID == id {
+                self.beginSegment()
+            } else {
+                self.ending = false
             }
         }
-        return best?.segment
+    }
+
+    /// Kaydedilmiş sesi verilen dilde tanır (en çok 5 sn bekler).
+    private func recognize(_ buffers: [AVAudioPCMBuffer], in lang: AppLanguage) async -> (text: String, confidence: Float)? {
+        guard let recognizer = recognizers[lang.id] else { return nil }
+        let request = SFSpeechAudioBufferRecognitionRequest()
+        request.shouldReportPartialResults = false
+        request.addsPunctuation = true
+        if recognizer.supportsOnDeviceRecognition { request.requiresOnDeviceRecognition = true }
+
+        return await withCheckedContinuation { continuation in
+            let once = OnceResult { continuation.resume(returning: $0) }
+            checkTask = recognizer.recognitionTask(with: request) { @Sendable result, error in
+                if let result, result.isFinal {
+                    once.resolve((result.bestTranscription.formattedString, Self.averageConfidence(result)))
+                } else if error != nil {
+                    once.resolve(nil)
+                }
+            }
+            buffers.forEach { request.append($0) }
+            request.endAudio()
+            Task {
+                try? await Task.sleep(for: .seconds(5))
+                once.resolve(nil)
+            }
+        }
+    }
+
+    /// Tanıma güveni + metnin dil analizi (0…1)
+    private nonisolated static func score(_ text: String, lang: AppLanguage, confidence: Float) -> Double {
+        guard !text.isEmpty else { return 0 }
+        let nl = NLLanguageRecognizer()
+        nl.processString(text)
+        let languageScore = nl.languageHypotheses(withMaximum: 10)[NLLanguage(rawValue: lang.id)] ?? 0
+        return confidence > 0 ? Double(confidence) * 0.6 + languageScore * 0.4 : languageScore
+    }
+
+    /// Canlı sonuç zayıfsa ya da metin diğer dile benziyorsa diğer dilde de denenmeli.
+    private nonisolated static func mightBe(_ other: AppLanguage, text: String, current: AppLanguage, score: Double) -> Bool {
+        guard !text.isEmpty else { return true }
+        if score < 0.6 { return true }
+        let nl = NLLanguageRecognizer()
+        nl.processString(text)
+        let hyps = nl.languageHypotheses(withMaximum: 10)
+        return (hyps[NLLanguage(rawValue: other.id)] ?? 0) > (hyps[NLLanguage(rawValue: current.id)] ?? 0)
     }
 }

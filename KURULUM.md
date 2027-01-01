@@ -81,3 +81,9 @@ Konuşma tanıma, çeviri ve sesli okuma iPhone'un kendi ücretsiz motorlarıyla
   4. CloudKit Console → konteyner → Schema: Record Type `RemoteMsg` (room String, sender String, payload String, sentAt Date/Time);
      Indexes: room QUERYABLE, sentAt QUERYABLE + SORTABLE, recordName QUERYABLE; Security Roles: Authenticated → Create+Read, World → Read;
      **Deploy Schema Changes** → Production
+
+## v0.9 · Otomatik mod düzeltmesi
+- Sürekli dinleme yeniden yazıldı: aynı anda iki tanıma motoru yerine tek motor; cümle bitince gerekirse
+  aynı kayıt diğer dilde de tanınıp en güvenilir sonuç seçilir. Yankı önleme kapatıldı (telefon konuşurken
+  dinleme zaten susturuluyor). Konuş/Dinle/Toplantı/Uzaktan hepsi bu motoru kullanır.
+- Otomatik modda ekranda "Konuşmak için dokunun" yerine "Dinliyorum…" yazar.

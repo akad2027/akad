@@ -1,4 +1,4 @@
-// Talk & Translate · v0.8
+// Talk & Translate · v0.9
 // Canlı karşılıklı konuşma: ekran ikiye bölünür, üst yarı karşı taraf için ters döner.
 import SwiftUI
 import Translation
@@ -132,7 +132,7 @@ struct LiveConversationView: View {
                             .minimumScaleFactor(0.6)
                     }
                 } else {
-                    Text(lang.tapToSpeak)
+                    Text(auto && listener.isRunning ? lang.listening : lang.tapToSpeak)
                         .font(.system(size: 20, weight: .semibold))
                         .foregroundStyle(secondary)
                 }
