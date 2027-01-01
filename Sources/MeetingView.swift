@@ -1,4 +1,4 @@
-// Talk & Translate · v0.7
+// Talk & Translate · v0.8
 // Toplantı: iki telefon ya da 8 kişiye kadar çok dilli sohbet. QR kodla katılım, internetsiz.
 import SwiftUI
 import CoreImage.CIFilterBuiltins

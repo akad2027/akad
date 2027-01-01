@@ -1,4 +1,4 @@
-// Talk & Translate · v0.7
+// Talk & Translate · v0.8
 import SwiftUI
 
 struct HomeView: View {
@@ -38,7 +38,7 @@ struct HomeView: View {
                         .buttonStyle(.plain)
                     }
                     moreModes
-                    Text("Sürüm 0.7 · Çeviri iPhone'unuzun kendi motoruyla, ücretsiz ve internetsiz yapılır.")
+                    Text("Sürüm 0.8 · Çeviri iPhone'unuzun kendi motoruyla, ücretsiz ve internetsiz yapılır.")
                         .font(.footnote)
                         .foregroundStyle(Theme.muted)
                         .multilineTextAlignment(.center)
@@ -200,6 +200,14 @@ struct HomeView: View {
                 } label: {
                     modeRow(icon: "cross.case.fill", tint: Theme.danger, title: "Acil durum",
                             text: "Hazır ifadeler, internetsiz", badge: nil)
+                }
+                .buttonStyle(.plain)
+                Divider().padding(.leading, 66)
+                NavigationLink {
+                    RemoteView(mine: mine)
+                } label: {
+                    modeRow(icon: "globe", tint: Color(hex: 0x2563EB), title: "Uzaktan",
+                            text: "Başka şehir/ülkedeki kişiyle tercümeli konuşma", badge: nil)
                 }
                 .buttonStyle(.plain)
                 Divider().padding(.leading, 66)

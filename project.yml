@@ -10,7 +10,7 @@ packages:
     exactVersion: 0.0.4
 settings:
   base:
-    MARKETING_VERSION: "0.7"
+    MARKETING_VERSION: "0.8"
     CURRENT_PROJECT_VERSION: "1"
     VERSIONING_SYSTEM: apple-generic
     SWIFT_VERSION: "5.0"
@@ -24,6 +24,14 @@ targets:
       - path: Resources
     dependencies:
       - package: SwiftOGG
+    entitlements:
+      path: Support/AKADCeviri.entitlements
+      properties:
+        com.apple.developer.icloud-services:
+          - CloudKit
+        com.apple.developer.icloud-container-identifiers:
+          - iCloud.com.akadotomasyon.ceviri
+        com.apple.developer.icloud-container-environment: Production
     info:
       path: Support/Info.plist
       properties:

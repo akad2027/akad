@@ -1,4 +1,4 @@
-// Talk & Translate · v0.7
+// Talk & Translate · v0.8
 // Konuşma geçmişi: her konuşma yazılı olarak (orijinal + çeviri) yalnızca telefonda, şifreli dosya korumasıyla saklanır.
 // Metin ya da PDF olarak WhatsApp, Mail, Dosyalar… ile paylaşılabilir.
 import Foundation
@@ -17,13 +17,14 @@ struct TranscriptLine: Codable, Identifiable, Hashable {
 
 struct Transcript: Codable, Identifiable, Hashable {
     enum Mode: String, Codable {
-        case talk, listen, meeting, message
+        case talk, listen, meeting, message, remote
         var title: String {
             switch self {
             case .talk: return "Konuşma"
             case .listen: return "Dinleme"
             case .meeting: return "Toplantı"
             case .message: return "Sesli mesaj"
+            case .remote: return "Uzaktan görüşme"
             }
         }
         var icon: String {
@@ -32,6 +33,7 @@ struct Transcript: Codable, Identifiable, Hashable {
             case .listen: return "ear.fill"
             case .meeting: return "person.3.fill"
             case .message: return "waveform"
+            case .remote: return "globe"
             }
         }
     }

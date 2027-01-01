@@ -1,4 +1,4 @@
-# Talk & Translate · v0.7
+# Talk & Translate · v0.8
 # Mac olmadan bulutta derleyip TestFlight'a gönderir.
 workflows:
   ios-testflight:

@@ -70,3 +70,14 @@ Konuşma tanıma, çeviri ve sesli okuma iPhone'un kendi ücretsiz motorlarıyla
 - Dinle ve Toplantı'da sağ üstteki paylaş simgesiyle aynı pencere.
 - Ana ekran → **Geçmiş**: arama, açma, yeniden paylaşma, silme.
 - Kayıtlar yalnızca telefonda; telefon kilitliyken okunamaz. Ayarlar'dan kayıt kapatılabilir, Geçmiş Face ID ile kilitlenebilir.
+
+## v0.8 · Uzaktan sesli tercüme (ücretsiz iCloud/CloudKit)
+- Ana ekran → **Uzaktan**: Görüşme başlat → kodu WhatsApp'tan gönder; karşı taraf Uzaktan → kodu yazar → Katıl.
+- Yalnızca yazı taşınır (ses/görüntü değil); kodla şifrelenir, görüşme bitince iCloud'dan silinir.
+- **Tek seferlik Apple ayarı (derlemeden önce):**
+  1. developer.apple.com → Identifiers → + → iCloud Containers → `iCloud.com.akadotomasyon.ceviri`
+  2. Identifiers → `com.akadotomasyon.ceviri` → iCloud (CloudKit) işaretle → Configure → konteyneri seç → Save
+  3. Profiles → Talk Translate AppStore → Edit → Save (yenile); Codemagic'te profili yeniden çek
+  4. CloudKit Console → konteyner → Schema: Record Type `RemoteMsg` (room String, sender String, payload String, sentAt Date/Time);
+     Indexes: room QUERYABLE, sentAt QUERYABLE + SORTABLE, recordName QUERYABLE; Security Roles: Authenticated → Create+Read, World → Read;
+     **Deploy Schema Changes** → Production
