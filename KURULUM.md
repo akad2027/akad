@@ -55,3 +55,6 @@ Konuşma tanıma, çeviri ve sesli okuma iPhone'un kendi ücretsiz motorlarıyla
 - **Toplantı:** iki telefon ya da 8 kişiye kadar, internetsiz (yakın cihaz bağlantısı, şifreli).
   Toplantı açan QR kodu gösterir; diğer iPhone kamerasıyla okutunca uygulama açılır ve katılır.
 - İlk toplantıda iPhone "yerel ağ" izni ister: izin verin.
+- **Sesli mesaj:** mesajın dili artık otomatik algılanır (sizin diliniz ya da karşı tarafın dili); listede her dil var.
+  Mesaj sizin dilinizdeyse karşı tarafın diline çevrilir ve **Çeviriyi sesli hazırla → Sesli gönder** ile ses dosyası olarak gönderilir.
+  Telefondaki tanıma olmazsa Apple'ın tanıma hizmetiyle bir kez daha denenir; çok kısa mesajlarda açıklayıcı uyarı verilir.

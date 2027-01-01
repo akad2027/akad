@@ -4,6 +4,7 @@
 import SwiftUI
 import Translation
 import UniformTypeIdentifiers
+import NaturalLanguage
 
 struct VoiceMessageView: View {
     let mine: AppLanguage
@@ -20,6 +21,11 @@ struct VoiceMessageView: View {
 
     @AppStorage("otherLang") private var otherID = "en"
     @State private var sourceID = "en"
+    /// true: mesajın dili otomatik algılanır
+    @State private var autoDetect = true
+    @State private var detected = false
+    @State private var sendingTranslation = false
+    @State private var translationFile: URL?
     @State private var audioURL: URL?
     @State private var receivedAt = Date()
     @State private var stage: Stage = .empty
@@ -42,6 +48,13 @@ struct VoiceMessageView: View {
     @State private var configOut: TranslationSession.Configuration?
 
     private var source: AppLanguage { AppLanguage.find(sourceID) }
+    private var otherLang: AppLanguage {
+        let o = AppLanguage.find(otherID)
+        return o.id == mine.id ? AppLanguage.find(mine.id == "en" ? "tr" : "en") : o
+    }
+    /// Mesaj sizin dilinizdeyse karşı tarafın diline, değilse sizin dilinize çevrilir.
+    private var target: AppLanguage { source.id == mine.id ? otherLang : mine }
+    private var isOwnMessage: Bool { source.id == mine.id }
 
     var body: some View {
         ScrollView {
@@ -51,7 +64,7 @@ struct VoiceMessageView: View {
                 } else {
                     messageCard
                     resultCard
-                    if stage == .done { replyCard }
+                    if stage == .done { isOwnMessage ? AnyView(sendTranslationCard) : AnyView(replyCard) }
                 }
             }
             .padding(20)
@@ -78,7 +91,7 @@ struct VoiceMessageView: View {
             await translateReply(using: session)
         }
         .task {
-            sourceID = otherID == mine.id ? (mine.id == "en" ? "tr" : "en") : otherID
+            sourceID = otherLang.id
             permissionDenied = !(await SpeechRecognizer.requestPermissions())
             if let initialURL { await open(initialURL) }
         }
@@ -198,12 +211,18 @@ struct VoiceMessageView: View {
 
             HStack(spacing: 8) {
                 Menu {
-                    ForEach(AppLanguage.all.filter { $0.id != mine.id }) { lang in
-                        Button(lang.name) { changeSource(lang.id) }
+                    Button {
+                        changeSource(nil)
+                    } label: {
+                        Label("Otomatik algıla", systemImage: autoDetect ? "checkmark" : "sparkles")
+                    }
+                    Divider()
+                    ForEach(AppLanguage.all) { lang in
+                        Button("\(lang.flag)  \(lang.name)") { changeSource(lang.id) }
                     }
                 } label: {
                     HStack(spacing: 4) {
-                        Text("Mesajın dili: \(source.name)")
+                        Text("Mesajın dili: \(source.flag) \(source.name)\(detected ? " (algılandı)" : "")")
                         Image(systemName: "chevron.down").font(.system(size: 11, weight: .bold))
                     }
                     .font(.system(size: 13, weight: .bold))
@@ -215,7 +234,7 @@ struct VoiceMessageView: View {
                 Image(systemName: "arrow.right")
                     .font(.system(size: 12, weight: .bold))
                     .foregroundStyle(Theme.muted)
-                Text(mine.name)
+                Text("\(target.flag) \(target.name)")
                     .font(.system(size: 13, weight: .bold))
                     .foregroundStyle(Theme.ink)
                     .padding(.horizontal, 12).padding(.vertical, 8)
@@ -283,9 +302,9 @@ struct VoiceMessageView: View {
 
                     Button {
                         speaker.enabled = true
-                        speaker.speak(translated, languageCode: mine.locale)
+                        speaker.speak(translated, languageCode: target.locale)
                     } label: {
-                        Label("\(mine.name) dinle", systemImage: "speaker.wave.2.fill")
+                        Label("\(target.name) dinle", systemImage: "speaker.wave.2.fill")
                             .frame(maxWidth: .infinity, minHeight: 44)
                     }
                     .buttonStyle(.bordered)
@@ -297,6 +316,71 @@ struct VoiceMessageView: View {
         .padding(16)
         .background(RoundedRectangle(cornerRadius: 20).fill(Theme.card))
         .overlay(RoundedRectangle(cornerRadius: 20).stroke(Theme.line))
+    }
+
+    // MARK: - Kendi mesajınızı çevirip gönderme
+
+    private var sendTranslationCard: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("\(target.name) sesli mesaj olarak gönderin")
+                .font(.system(size: 16, weight: .bold))
+                .foregroundStyle(Theme.ink)
+            Text("Mesajınızın \(target.name) çevirisi ses dosyası olarak hazırlanır; WhatsApp'ta karşı tarafa gönderebilirsiniz.")
+                .font(.system(size: 13))
+                .foregroundStyle(Theme.muted)
+            if let replyNotice {
+                Text(replyNotice)
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(Theme.danger)
+            }
+            HStack(spacing: 12) {
+                if let translationFile {
+                    ShareLink(item: translationFile) {
+                        Label("Sesli gönder", systemImage: "paperplane.fill")
+                            .font(.system(size: 15, weight: .bold))
+                            .frame(maxWidth: .infinity, minHeight: 48)
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .tint(Theme.accent)
+                } else {
+                    Button {
+                        Task { await makeTranslationVoice() }
+                    } label: {
+                        HStack(spacing: 8) {
+                            if sendingTranslation { ProgressView().tint(.white) }
+                            Text(sendingTranslation ? "Hazırlanıyor…" : "Çeviriyi sesli hazırla")
+                        }
+                        .font(.system(size: 15, weight: .bold))
+                        .frame(maxWidth: .infinity, minHeight: 48)
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .tint(Theme.accent)
+                    .disabled(sendingTranslation)
+                }
+                ShareLink(item: translated) {
+                    Image(systemName: "text.bubble")
+                        .font(.system(size: 16, weight: .semibold))
+                        .frame(width: 48, height: 48)
+                }
+                .buttonStyle(.bordered)
+                .accessibilityLabel("Yazılı gönder")
+            }
+        }
+        .padding(16)
+        .background(RoundedRectangle(cornerRadius: 20).fill(Theme.card))
+        .overlay(RoundedRectangle(cornerRadius: 20).stroke(Theme.line))
+    }
+
+    private func makeTranslationVoice() async {
+        replyNotice = nil
+        sendingTranslation = true
+        do {
+            translationFile = try await voiceMaker.make(text: translated, localeID: target.locale,
+                                                        fileName: "Mesaj-\(target.id)-\(Int(Date().timeIntervalSince1970))")
+        } catch {
+            replyNotice = (error as? LocalizedError)?.errorDescription ?? "Ses dosyası oluşturulamadı."
+        }
+        sendingTranslation = false
     }
 
     // MARK: - Cevap
@@ -378,6 +462,10 @@ struct VoiceMessageView: View {
         original = ""
         translated = ""
         tab = .translation
+        autoDetect = true
+        detected = false
+        translationFile = nil
+        sourceID = otherLang.id
         stage = .preparing
         do {
             let prepared = try await AudioImporter.prepare(url)
@@ -394,24 +482,68 @@ struct VoiceMessageView: View {
     private func process() async {
         guard let audioURL else { return }
         stage = .transcribing
+        translationFile = nil
         do {
-            original = try await transcriber.transcribe(audioURL, localeID: source.locale)
+            if autoDetect {
+                let (lang, text) = try await detectAndTranscribe(audioURL)
+                sourceID = lang.id
+                original = text
+                detected = true
+            } else {
+                original = try await transcriber.transcribe(audioURL, localeID: source.locale)
+                detected = false
+            }
             stage = .translating
-            let config = TranslationSession.Configuration(source: source.language, target: mine.language)
+            let config = TranslationSession.Configuration(source: source.language, target: target.language)
             if configIn == nil || configIn?.source != config.source || configIn?.target != config.target {
                 configIn = config
             } else {
                 configIn?.invalidate()
             }
+        } catch AudioToolError.recognizerUnavailable {
+            stage = .failed(AudioToolError.recognizerUnavailable.errorDescription ?? "")
         } catch {
-            stage = .failed((error as? LocalizedError)?.errorDescription
-                            ?? "Mesaj yazıya dökülemedi. Bir dakikadan uzun mesajlarda internet bağlantısı gerekebilir.")
+            if player.duration > 0 && player.duration < 2 {
+                stage = .failed("Mesaj çok kısa (\(player.duration.clock)). En az 2–3 saniyelik, net bir konuşmayla deneyin.")
+            } else {
+                stage = .failed(autoDetect
+                    ? "Mesajda anlaşılır bir konuşma bulunamadı. Yukarıdan mesajın dilini elle seçip tekrar deneyin."
+                    : "Mesajda anlaşılır bir konuşma bulunamadı. Mesajın dilini doğru seçtiğinizden emin olun.")
+            }
         }
     }
 
-    private func changeSource(_ id: String) {
-        guard id != sourceID else { return }
-        sourceID = id
+    /// Mesajı karşı tarafın dilinde ve sizin dilinizde dener; en güvenilir sonucu seçer.
+    private func detectAndTranscribe(_ url: URL) async throws -> (AppLanguage, String) {
+        var best: (score: Double, lang: AppLanguage, text: String)?
+        var lastError: Error = AudioToolError.nothingHeard
+        for lang in [otherLang, mine] {
+            do {
+                let result = try await transcriber.transcribeScored(url, localeID: lang.locale)
+                let recognizer = NLLanguageRecognizer()
+                recognizer.processString(result.text)
+                let languageScore = recognizer.languageHypotheses(withMaximum: 10)[NLLanguage(rawValue: lang.id)] ?? 0
+                let score = Double(result.confidence) * 0.6 + languageScore * 0.4
+                if best == nil || score > best!.score {
+                    best = (score, lang, result.text)
+                }
+            } catch {
+                lastError = error
+            }
+        }
+        guard let best else { throw lastError }
+        return (best.lang, best.text)
+    }
+
+    private func changeSource(_ id: String?) {
+        if let id {
+            guard id != sourceID || autoDetect else { return }
+            autoDetect = false
+            sourceID = id
+        } else {
+            guard !autoDetect else { return }
+            autoDetect = true
+        }
         resetReply()
         configOut = nil
         Task { await process() }

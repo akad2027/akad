@@ -72,10 +72,30 @@ private final class OnceBox<T>: @unchecked Sendable {
 
 @MainActor
 final class FileTranscriber {
+    struct Transcript {
+        let text: String
+        let confidence: Float
+    }
+
     private var recognizer: SFSpeechRecognizer?
     private var task: SFSpeechRecognitionTask?
 
     func transcribe(_ url: URL, localeID: String) async throws -> String {
+        try await transcribeScored(url, localeID: localeID).text
+    }
+
+    /// Önce telefonda tanımayı dener; olmazsa bir kez de Apple'ın tanıma hizmetiyle dener (ücretsiz).
+    func transcribeScored(_ url: URL, localeID: String) async throws -> Transcript {
+        do {
+            return try await run(url, localeID: localeID, onDevice: true)
+        } catch AudioToolError.recognizerUnavailable {
+            throw AudioToolError.recognizerUnavailable
+        } catch {
+            return try await run(url, localeID: localeID, onDevice: false)
+        }
+    }
+
+    private func run(_ url: URL, localeID: String, onDevice: Bool) async throws -> Transcript {
         cancel()
         guard let recognizer = SFSpeechRecognizer(locale: Locale(identifier: localeID)),
               recognizer.isAvailable else {
@@ -86,17 +106,20 @@ final class FileTranscriber {
         let request = SFSpeechURLRecognitionRequest(url: url)
         request.shouldReportPartialResults = false
         request.addsPunctuation = true
-        if recognizer.supportsOnDeviceRecognition {
+        if onDevice && recognizer.supportsOnDeviceRecognition {
             request.requiresOnDeviceRecognition = true
         }
 
         return try await withCheckedThrowingContinuation { continuation in
-            let box = OnceBox<String> { continuation.resume(with: $0) }
+            let box = OnceBox<Transcript> { continuation.resume(with: $0) }
             task = recognizer.recognitionTask(with: request) { result, error in
                 if let result, result.isFinal {
                     let text = result.bestTranscription.formattedString
                         .trimmingCharacters(in: .whitespacesAndNewlines)
-                    box.resolve(text.isEmpty ? .failure(AudioToolError.nothingHeard) : .success(text))
+                    let segments = result.bestTranscription.segments
+                    let confidence = segments.isEmpty ? 0 : segments.map(\.confidence).reduce(0, +) / Float(segments.count)
+                    box.resolve(text.isEmpty ? .failure(AudioToolError.nothingHeard)
+                                             : .success(Transcript(text: text, confidence: confidence)))
                 } else if error != nil {
                     box.resolve(.failure(AudioToolError.nothingHeard))
                 }
