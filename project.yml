@@ -10,7 +10,7 @@ packages:
     exactVersion: 0.0.4
 settings:
   base:
-    MARKETING_VERSION: "0.6"
+    MARKETING_VERSION: "0.7"
     CURRENT_PROJECT_VERSION: "1"
     VERSIONING_SYSTEM: apple-generic
     SWIFT_VERSION: "5.0"
@@ -40,6 +40,7 @@ targets:
         ITSAppUsesNonExemptEncryption: false
         UIBackgroundModes:
           - audio
+        NSFaceIDUsageDescription: "Konuşma geçmişinizi Face ID ile kilitlemek için kullanılır."
         NSLocalNetworkUsageDescription: "Toplantıda yakındaki telefonlarla internetsiz bağlanmak için yerel ağ kullanılır."
         NSBonjourServices:
           - _talktr-meet._tcp

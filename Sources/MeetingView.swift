@@ -1,4 +1,4 @@
-// Talk & Translate · v0.6
+// Talk & Translate · v0.7
 // Toplantı: iki telefon ya da 8 kişiye kadar çok dilli sohbet. QR kodla katılım, internetsiz.
 import SwiftUI
 import CoreImage.CIFilterBuiltins
@@ -27,6 +27,8 @@ struct MeetingView: View {
     @State private var micOn = false
     @State private var showQR = false
     @State private var permissionDenied = false
+    @StateObject private var recorder = TranscriptRecorder()
+    @State private var showEnd = false
 
     var body: some View {
         Group {
@@ -48,6 +50,7 @@ struct MeetingView: View {
         }
         .task {
             permissionDenied = !(await SpeechRecognizer.requestPermissions())
+            recorder.begin(mode: .meeting, languages: [mine])
             meeting.onUtterance = { message in received(message) }
             listener.onSegment = { segment in spoke(segment) }
             speaker.onFinish = { listener.setMuted(false) }
@@ -62,6 +65,19 @@ struct MeetingView: View {
             meeting.leave()
         }
         .sheet(isPresented: $showQR) { qrSheet }
+        .sheet(isPresented: $showEnd) {
+            ConversationEndSheet(transcript: recorder.transcript,
+                                 onDelete: { recorder.discard(); entries = []; showEnd = false },
+                                 onClose: { showEnd = false })
+        }
+        .toolbar {
+            if recorder.hasLines {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button { showEnd = true } label: { Image(systemName: "square.and.arrow.up") }
+                        .accessibilityLabel("Kaydı paylaş")
+                }
+            }
+        }
         .alert("İzin gerekiyor", isPresented: $permissionDenied) {
             Button("Ayarları aç") {
                 if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
@@ -287,6 +303,7 @@ struct MeetingView: View {
                 listener.stop()
                 meeting.leave()
                 entries = []
+                if recorder.hasLines && recorder.isRecording { showEnd = true }
             } label: {
                 Image(systemName: "phone.down.fill")
                     .font(.system(size: 18, weight: .semibold))
@@ -381,6 +398,7 @@ struct MeetingView: View {
         entries.append(MeetingEntry(id: UUID().uuidString, name: displayName, from: segment.language,
                                     original: segment.text, translated: nil, mine: true))
         meeting.send(text: segment.text)
+        recorder.add(speaker: displayName, from: segment.language, original: segment.text, translated: nil, to: nil)
     }
 
     private func received(_ message: MeetingMessage) {
@@ -392,6 +410,8 @@ struct MeetingView: View {
             let result = await translator.translate(message.text, from: from, to: mine)
             guard let index = entries.firstIndex(where: { $0.id == entry.id }) else { return }
             entries[index].translated = result ?? "Çeviri yapılamadı. Dil paketinin indirilmesine izin verin."
+            recorder.add(speaker: message.name, from: from, original: message.text,
+                         translated: result, to: result == nil ? nil : mine)
             if let result, speaker.enabled {
                 if !ContinuousListener.headphonesConnected { listener.setMuted(true) }
                 speaker.speak(result, languageCode: mine.locale)

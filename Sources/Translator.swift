@@ -1,4 +1,4 @@
-// Talk & Translate · v0.6
+// Talk & Translate · v0.7
 // Sıralı çeviri kuyruğu: istenen her dil çiftini iPhone'un çeviri motoruyla tek tek çevirir.
 // Kullanım: görünümde  .translationTask(translator.config) { await translator.run($0) }
 import SwiftUI

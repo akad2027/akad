@@ -63,3 +63,10 @@ Konuşma tanıma, çeviri ve sesli okuma iPhone'un kendi ücretsiz motorlarıyla
 - Konuş ekranında her iki yarıda, o tarafın dilinde **Tekrar / Repeat / Ripeti…** düğmesi: son çeviriyi yeniden okur.
 - Dokun: normal hız. **Basılı tut: yavaş okur.** İstenildiği kadar tekrarlanabilir.
 - Dinle altyazılarında ve Toplantı konuşmalarında her çevirinin yanında küçük tekrar düğmesi.
+
+## v0.7 · Konuşma kaydı ve Geçmiş
+- Konuş, Dinle, Toplantı ve Sesli mesaj konuşmaları yazılı olarak (orijinal + çeviri, saat, konuşan) otomatik kaydedilir.
+- Konuş ekranından çıkınca (✕) pencere açılır: **Yazılı paylaş** (WhatsApp, Mail…), **PDF paylaş / Dosyalara kaydet**, **Sil**.
+- Dinle ve Toplantı'da sağ üstteki paylaş simgesiyle aynı pencere.
+- Ana ekran → **Geçmiş**: arama, açma, yeniden paylaşma, silme.
+- Kayıtlar yalnızca telefonda; telefon kilitliyken okunamaz. Ayarlar'dan kayıt kapatılabilir, Geçmiş Face ID ile kilitlenebilir.

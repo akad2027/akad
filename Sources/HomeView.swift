@@ -1,4 +1,4 @@
-// Talk & Translate · v0.6
+// Talk & Translate · v0.7
 import SwiftUI
 
 struct HomeView: View {
@@ -38,7 +38,7 @@ struct HomeView: View {
                         .buttonStyle(.plain)
                     }
                     moreModes
-                    Text("Sürüm 0.6 · Çeviri iPhone'unuzun kendi motoruyla, ücretsiz ve internetsiz yapılır.")
+                    Text("Sürüm 0.7 · Çeviri iPhone'unuzun kendi motoruyla, ücretsiz ve internetsiz yapılır.")
                         .font(.footnote)
                         .foregroundStyle(Theme.muted)
                         .multilineTextAlignment(.center)
@@ -187,6 +187,14 @@ struct HomeView: View {
                 .foregroundStyle(Theme.muted)
                 .padding(.leading, 4)
             VStack(spacing: 0) {
+                NavigationLink {
+                    HistoryView()
+                } label: {
+                    modeRow(icon: "clock.arrow.circlepath", tint: Color(hex: 0x475569), title: "Geçmiş",
+                            text: "Kayıtlı konuşmalar; yazılı ya da PDF paylaşın", badge: nil)
+                }
+                .buttonStyle(.plain)
+                Divider().padding(.leading, 66)
                 NavigationLink {
                     EmergencyView(mine: mine, other: other)
                 } label: {

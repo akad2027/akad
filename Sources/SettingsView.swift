@@ -1,4 +1,4 @@
-// Talk & Translate · v0.6
+// Talk & Translate · v0.7
 import SwiftUI
 
 struct SettingsView: View {
@@ -7,6 +7,8 @@ struct SettingsView: View {
     @AppStorage("accentChoice") private var savedAccent = AccentChoice.blue.rawValue
     @AppStorage("onboarded") private var onboarded = true
     @AppStorage("myName") private var myName = ""
+    @AppStorage("historyEnabled") private var historyEnabled = true
+    @AppStorage("historyLock") private var historyLock = false
     @State private var accent = AccentChoice.blue
 
     private var version: String {
@@ -29,8 +31,22 @@ struct SettingsView: View {
                             .background(RoundedRectangle(cornerRadius: 14).fill(Theme.card))
                             .overlay(RoundedRectangle(cornerRadius: 14).stroke(Theme.line))
                     }
+                    section("Konuşma kaydı") {
+                        VStack(spacing: 0) {
+                            Toggle("Konuşmaları yazılı kaydet", isOn: $historyEnabled)
+                                .padding(14)
+                            Divider().padding(.leading, 14)
+                            Toggle("Geçmişi Face ID ile kilitle", isOn: $historyLock)
+                                .padding(14)
+                                .disabled(!historyEnabled)
+                        }
+                        .font(.system(size: 15, weight: .semibold))
+                        .tint(Theme.accent)
+                        .background(RoundedRectangle(cornerRadius: 16).fill(Theme.card))
+                        .overlay(RoundedRectangle(cornerRadius: 16).stroke(Theme.line))
+                    }
                     section("Gizlilik") {
-                        Text("Konuşmalar desteklenen dillerde iPhone'unuzda işlenir, hiçbir sunucuya gönderilmez. Toplantılar yakındaki telefonlar arasında şifreli bağlantıyla yapılır.")
+                        Text("Konuşmalar desteklenen dillerde iPhone'unuzda işlenir, hiçbir sunucuya gönderilmez. Kayıtlar yalnızca bu telefonda, telefon kilitliyken okunamayacak şekilde saklanır. Toplantılar yakındaki telefonlar arasında şifreli bağlantıyla yapılır.")
                             .font(.system(size: 14))
                             .foregroundStyle(Theme.body)
                     }

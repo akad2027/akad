@@ -1,4 +1,4 @@
-// Talk & Translate · v0.6
+// Talk & Translate · v0.7
 // Düğmesiz, sürekli dinleme. Konuşmanın bitişini kendisi anlar; iki dil verilirse hangisinin
 // konuşulduğunu da kendisi seçer. Gürültü ve yankı azaltma iPhone'un yerleşik ses işlemesiyle yapılır.
 import Foundation

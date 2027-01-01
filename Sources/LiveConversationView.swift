@@ -1,4 +1,4 @@
-// Talk & Translate · v0.6
+// Talk & Translate · v0.7
 // Canlı karşılıklı konuşma: ekran ikiye bölünür, üst yarı karşı taraf için ters döner.
 import SwiftUI
 import Translation
@@ -20,6 +20,9 @@ struct LiveConversationView: View {
     @StateObject private var listener = ContinuousListener()
     @StateObject private var translator = Translator()
     @State private var auto = false
+    @StateObject private var recorder = TranscriptRecorder()
+    @State private var showEnd = false
+    @State private var leaveAfterEnd = false
 
     @State private var active: Side?
     @State private var forOther = Utterance()   // üst yarıda, karşı tarafın dilinde
@@ -53,6 +56,7 @@ struct LiveConversationView: View {
         }
         .task {
             permissionDenied = !(await SpeechRecognizer.requestPermissions())
+            recorder.begin(mode: .talk, languages: [mine, other])
             listener.onSegment = { segment in handleAuto(segment) }
             speaker.onFinish = { listener.setMuted(false) }
         }
@@ -67,6 +71,11 @@ struct LiveConversationView: View {
             listener.stop()
             speaker.stop()
             translator.cancelAll()
+        }
+        .sheet(isPresented: $showEnd, onDismiss: { if leaveAfterEnd { dismiss() } }) {
+            ConversationEndSheet(transcript: recorder.transcript,
+                                 onDelete: { recorder.discard(); leaveAfterEnd = true; showEnd = false },
+                                 onClose: { leaveAfterEnd = true; showEnd = false })
         }
         .alert("İzin gerekiyor", isPresented: $permissionDenied) {
             Button("Ayarları aç") {
@@ -177,7 +186,7 @@ struct LiveConversationView: View {
     private var controls: some View {
         HStack {
             Button {
-                dismiss()
+                finish()
             } label: {
                 Image(systemName: "xmark")
                     .font(.system(size: 16, weight: .bold))
@@ -201,9 +210,15 @@ struct LiveConversationView: View {
                     .lineLimit(2)
                     .multilineTextAlignment(.center)
             } else {
-                Text("\(mine.name) ↔ \(other.name)")
-                    .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(Theme.body)
+                HStack(spacing: 5) {
+                    if recorder.hasLines && recorder.isRecording {
+                        Circle().fill(Theme.live).frame(width: 7, height: 7)
+                            .accessibilityLabel("Kaydediliyor")
+                    }
+                    Text("\(mine.name) ↔ \(other.name)")
+                }
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundStyle(Theme.body)
             }
 
             Spacer()
@@ -275,6 +290,19 @@ struct LiveConversationView: View {
         }
     }
 
+    // MARK: - Bitiş
+
+    private func finish() {
+        recognizer.stop()
+        listener.stop()
+        speaker.stop()
+        if recorder.hasLines && recorder.isRecording {
+            showEnd = true
+        } else {
+            dismiss()
+        }
+    }
+
     // MARK: - Repeat
 
     /// Son çeviriyi yeniden okur; otomatik modda telefon kendi sesini yeniden çevirmesin diye dinlemeyi susturur.
@@ -317,6 +345,8 @@ struct LiveConversationView: View {
             } else {
                 forMe = Utterance(original: segment.text, translated: result)
             }
+            recorder.add(speaker: toOther ? "Siz" : "Karşı taraf", from: segment.language,
+                         original: segment.text, translated: result, to: target)
             if speaker.enabled {
                 listener.setMuted(true)   // kendi sesini yeniden çevirmesin
                 speaker.speak(result, languageCode: target.locale)
@@ -333,9 +363,11 @@ struct LiveConversationView: View {
                 if toOther {
                     forOther = Utterance(original: text, translated: response.targetText)
                     speaker.speak(response.targetText, languageCode: other.locale)
+                    recorder.add(speaker: "Siz", from: mine, original: text, translated: response.targetText, to: other)
                 } else {
                     forMe = Utterance(original: text, translated: response.targetText)
                     speaker.speak(response.targetText, languageCode: mine.locale)
+                    recorder.add(speaker: "Karşı taraf", from: other, original: text, translated: response.targetText, to: mine)
                 }
                 translating = false
             }

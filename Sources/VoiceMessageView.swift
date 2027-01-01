@@ -1,4 +1,4 @@
-// Talk & Translate · v0.6
+// Talk & Translate · v0.7
 // Sesli mesaj: WhatsApp'tan paylaşılan (ya da dosyadan seçilen) sesli mesajı yazıya döker, çevirir;
 // cevabınızı karşı tarafın diline çevirip sesli mesaj dosyası olarak gönderilmeye hazırlar.
 import SwiftUI
@@ -26,6 +26,7 @@ struct VoiceMessageView: View {
     @State private var detected = false
     @State private var sendingTranslation = false
     @State private var translationFile: URL?
+    @State private var historyID = UUID()
     @State private var audioURL: URL?
     @State private var receivedAt = Date()
     @State private var stage: Stage = .empty
@@ -465,6 +466,7 @@ struct VoiceMessageView: View {
         autoDetect = true
         detected = false
         translationFile = nil
+        historyID = UUID()
         sourceID = otherLang.id
         stage = .preparing
         do {
@@ -555,6 +557,12 @@ struct VoiceMessageView: View {
             let response = try await session.translate(original)
             translated = response.targetText
             stage = .done
+            if HistoryStore.enabled {
+                var record = Transcript(id: historyID, mode: .message, languageIDs: [source.id, target.id])
+                record.lines = [TranscriptLine(speaker: "Sesli mesaj", langID: source.id, original: original,
+                                               translated: translated, translatedLangID: target.id)]
+                HistoryStore.shared.save(record)
+            }
         } catch {
             stage = .failed("Çeviri yapılamadı. Dil paketinin indirilmesine izin verin ve tekrar deneyin.")
         }

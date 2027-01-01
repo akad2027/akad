@@ -1,4 +1,4 @@
-// Talk & Translate · v0.6
+// Talk & Translate · v0.7
 // Acil durum: hazır ifadeler karşı tarafın dilinde, tek dokunuşla büyük yazı ve sesli.
 // Bir kez çevrildikten sonra internetsiz de çalışır (çeviriler telefonda saklanır).
 import SwiftUI

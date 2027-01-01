@@ -1,4 +1,4 @@
-// Talk & Translate · v0.6
+// Talk & Translate · v0.7
 // Dinle: karşı taraf konuşurken çeviriyi sürekli kulaklığınıza verir ve canlı altyazı olarak akıtır.
 // Düğmeye basmak gerekmez; telefon cepte, ekran kapalıyken de dinlemeye devam eder.
 import SwiftUI
@@ -25,6 +25,8 @@ struct ListenView: View {
     @State private var captions: [Caption] = []
     @State private var headphones = ContinuousListener.headphonesConnected
     @State private var permissionDenied = false
+    @StateObject private var recorder = TranscriptRecorder()
+    @State private var showEnd = false
 
     var body: some View {
         VStack(spacing: 0) {
@@ -36,11 +38,25 @@ struct ListenView: View {
         .navigationTitle("Dinle")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(.visible, for: .navigationBar)
+        .toolbar {
+            if recorder.hasLines {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button { showEnd = true } label: { Image(systemName: "square.and.arrow.up") }
+                        .accessibilityLabel("Kaydı paylaş")
+                }
+            }
+        }
+        .sheet(isPresented: $showEnd) {
+            ConversationEndSheet(transcript: recorder.transcript,
+                                 onDelete: { recorder.discard(); captions = []; showEnd = false },
+                                 onClose: { showEnd = false })
+        }
         .translationTask(translator.config) { session in
             await translator.run(session)
         }
         .task {
             permissionDenied = !(await SpeechRecognizer.requestPermissions())
+            recorder.begin(mode: .listen, languages: [other, mine])
             listener.onSegment = { segment in handle(segment) }
             speaker.onFinish = { listener.setMuted(false) }
         }
@@ -70,6 +86,10 @@ struct ListenView: View {
             Image(systemName: "arrow.right").font(.system(size: 11, weight: .bold)).foregroundStyle(Theme.muted)
             Text("\(mine.flag) \(mine.name)")
             Spacer()
+            if recorder.hasLines && recorder.isRecording {
+                Circle().fill(Theme.live).frame(width: 7, height: 7)
+                    .accessibilityLabel("Kaydediliyor")
+            }
             Label(headphones ? "Kulaklık" : "Hoparlör",
                   systemImage: headphones ? "airpodspro" : "speaker.wave.2.fill")
                 .font(.system(size: 12, weight: .semibold))
@@ -247,6 +267,8 @@ struct ListenView: View {
             let result = await translator.translate(segment.text, from: segment.language, to: mine)
             guard let index = captions.firstIndex(where: { $0.id == caption.id }) else { return }
             captions[index].translated = result ?? "Çeviri yapılamadı. Dil paketinin indirilmesine izin verin."
+            recorder.add(speaker: "Konuşan", from: segment.language, original: segment.text,
+                         translated: result, to: result == nil ? nil : mine)
             if let result, speaker.enabled {
                 // Hoparlörden çalarken kendi sesini yeniden duymasın; kulaklıkta dinlemeye devam eder.
                 if !ContinuousListener.headphonesConnected { listener.setMuted(true) }
