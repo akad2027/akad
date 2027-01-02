@@ -1,4 +1,4 @@
-// Talk & Translate · v0.16
+// Talk & Translate · v0.17
 // Küçük ses göstergesi: konuşunca çubuklar oynar (mikrofonun sizi duyduğunu gösterir).
 import SwiftUI
 

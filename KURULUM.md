@@ -119,3 +119,6 @@ Konuşma tanıma, çeviri ve sesli okuma iPhone'un kendi ücretsiz motorlarıyla
 ## v0.16 · Altyazı balonları
 - Dinle, Toplantı ve Uzaktan'da konuşmalar balon hâlinde: konuşanın simgesi (baş harf + bayrak) ve adı,
   büyük yeşil çeviri, altında küçük orijinal; sizin cümleleriniz sağda, mavi balonda.
+
+## v0.17 · Yeni simge
+- "Karşılıklı": koyu zemin üzerinde turuncu ve turkuaz iki konuşma balonu.

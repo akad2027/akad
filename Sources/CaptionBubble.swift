@@ -1,4 +1,4 @@
-// Talk & Translate · v0.16
+// Talk & Translate · v0.17
 // Altyazı balonu: konuşanın simgesi ve adı, büyük renkli çeviri, altında küçük orijinal.
 import SwiftUI
 

@@ -1,4 +1,4 @@
-// Talk & Translate · v0.16
+// Talk & Translate · v0.17
 // Konuşma geçmişi: her konuşma yazılı olarak (orijinal + çeviri) yalnızca telefonda, şifreli dosya korumasıyla saklanır.
 // Metin ya da PDF olarak WhatsApp, Mail, Dosyalar… ile paylaşılabilir.
 import Foundation

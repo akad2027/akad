@@ -1,4 +1,4 @@
-// Talk & Translate · v0.16
+// Talk & Translate · v0.17
 // Kamera ve belge: yazı yazın, fotoğraf çekin/seçin (menü, tabela, ekran) ya da PDF açın; iPhone'un
 // yerleşik yazı tanıması (Vision) ve çeviri motoruyla, ücretsiz ve internetsiz çevrilir.
 import SwiftUI
