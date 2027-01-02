@@ -1,4 +1,4 @@
-// Talk & Translate · v0.15
+// Talk & Translate · v0.16
 // Uzaktan: farklı yerlerdeki iki kişi kendi dilinde konuşur; karşı taraf kendi dilinde okur ve dinler.
 import SwiftUI
 
@@ -229,35 +229,13 @@ struct RemoteView: View {
     }
 
     private func entryRow(_ entry: MeetingEntry) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text("\(entry.from.flag) \(entry.name)\(entry.mine ? " (siz)" : "")")
-                .font(.system(size: 12, weight: .bold))
-                .foregroundStyle(entry.mine ? Theme.accent : Theme.muted)
-            if entry.mine {
-                Text(entry.original).font(.system(size: 17, weight: .semibold)).foregroundStyle(Theme.ink)
-            } else {
-                Text(entry.original).font(.system(size: 14)).foregroundStyle(Theme.muted)
-                if let translated = entry.translated {
-                    Text(translated).font(.system(size: 20, weight: .bold)).foregroundStyle(Theme.ink)
-                    CheckWarnings(original: entry.original, translated: translated, from: entry.from, to: mine)
-                    HStack {
-                        Spacer()
-                        RepeatButton(language: mine, compact: true) { slow in
-                            if !ContinuousListener.headphonesConnected && listener.isRunning { listener.setMuted(true) }
-                            speaker.enabled = true
-                            speaker.speak(translated, languageCode: mine.locale, slow: slow)
-                        }
-                    }
-                } else {
-                    ProgressView().controlSize(.small)
-                }
-            }
+        CaptionBubble(name: entry.mine ? "\(entry.name) (siz)" : entry.name, from: entry.from, to: mine,
+                      original: entry.original, translated: entry.translated, isMine: entry.mine) { slow in
+            guard let translated = entry.translated else { return }
+            if !ContinuousListener.headphonesConnected && listener.isRunning { listener.setMuted(true) }
+            speaker.enabled = true
+            speaker.speak(translated, languageCode: mine.locale, slow: slow)
         }
-        .textSelection(.enabled)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(14)
-        .background(RoundedRectangle(cornerRadius: 16).fill(entry.mine ? Theme.accentSoft : Theme.card))
-        .overlay(RoundedRectangle(cornerRadius: 16).stroke(Theme.line))
     }
 
     private var controls: some View {

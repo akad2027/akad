@@ -1,4 +1,4 @@
-// Talk & Translate · v0.15
+// Talk & Translate · v0.16
 // Dinle: karşı taraf konuşurken çeviriyi sürekli kulaklığınıza verir ve canlı altyazı olarak akıtır.
 // Düğmeye basmak gerekmez; telefon cepte, ekran kapalıyken de dinlemeye devam eder.
 import SwiftUI
@@ -157,35 +157,13 @@ struct ListenView: View {
     }
 
     private func captionRow(_ caption: Caption) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text("\(caption.from.flag)  \(caption.original)")
-                .font(.system(size: bigText ? 17 : 14))
-                .foregroundStyle(Theme.muted)
-            if let translated = caption.translated {
-                Text("\(mine.flag)  \(translated)")
-                    .font(.system(size: bigText ? 30 : 20, weight: .bold))
-                    .foregroundStyle(Theme.ink)
-                CheckWarnings(original: caption.original, translated: translated, from: caption.from, to: mine)
-                HStack {
-                    Spacer()
-                    RepeatButton(language: mine, compact: true) { slow in
-                        if !ContinuousListener.headphonesConnected && listener.isRunning { listener.setMuted(true) }
-                        speaker.enabled = true
-                        speaker.speak(translated, languageCode: mine.locale, slow: slow)
-                    }
-                }
-            } else {
-                HStack(spacing: 8) {
-                    ProgressView().controlSize(.small)
-                    Text("Çevriliyor…").font(.system(size: 13)).foregroundStyle(Theme.muted)
-                }
-            }
+        CaptionBubble(name: "Karşı taraf · \(caption.from.name)", from: caption.from, to: mine,
+                      original: caption.original, translated: caption.translated, big: bigText, time: caption.time) { slow in
+            guard let translated = caption.translated else { return }
+            if !ContinuousListener.headphonesConnected && listener.isRunning { listener.setMuted(true) }
+            speaker.enabled = true
+            speaker.speak(translated, languageCode: mine.locale, slow: slow)
         }
-        .textSelection(.enabled)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(16)
-        .background(RoundedRectangle(cornerRadius: 18).fill(Theme.card))
-        .overlay(RoundedRectangle(cornerRadius: 18).stroke(Theme.line))
     }
 
     private var liveRow: some View {

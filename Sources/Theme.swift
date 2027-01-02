@@ -1,4 +1,4 @@
-// Talk & Translate · v0.15
+// Talk & Translate · v0.16
 // Renkler açık ve koyu temaya göre kendiliğinden değişir. Vurgu rengi (mavi/yeşil) Ayarlar'dan seçilir.
 import SwiftUI
 import UIKit

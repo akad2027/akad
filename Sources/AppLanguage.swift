@@ -1,4 +1,4 @@
-// Talk & Translate · v0.15
+// Talk & Translate · v0.16
 import Foundation
 
 struct AppLanguage: Identifiable, Hashable {

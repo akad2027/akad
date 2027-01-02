@@ -115,3 +115,7 @@ Konuşma tanıma, çeviri ve sesli okuma iPhone'un kendi ücretsiz motorlarıyla
 ## v0.15 · Kamera ve belge: çeviri yönü
 - Hedef dil varsayılan olarak sizin diliniz (Türkçe); üstten değiştirilebilir.
 - Her paragrafın dili ayrı algılanır; zaten Türkçe olan paragraflar olduğu gibi kalır (ekran görüntüsündeki Türkçe düğme yazıları artık metni yanlış yöne çevirtmez).
+
+## v0.16 · Altyazı balonları
+- Dinle, Toplantı ve Uzaktan'da konuşmalar balon hâlinde: konuşanın simgesi (baş harf + bayrak) ve adı,
+  büyük yeşil çeviri, altında küçük orijinal; sizin cümleleriniz sağda, mavi balonda.
