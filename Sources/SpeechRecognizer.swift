@@ -1,4 +1,4 @@
-// Talk & Translate · v0.18
+// Talk & Translate · v0.19
 // iPhone'un yerleşik konuşma tanıma motoru (ücretsiz).
 import Foundation
 import Speech

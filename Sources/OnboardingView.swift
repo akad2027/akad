@@ -1,4 +1,4 @@
-// Talk & Translate · v0.18
+// Talk & Translate · v0.19
 // İlk açılış: ilerleme çubuklu adım adım kurulum (rakiplerdeki gibi), en sonda izinler.
 import SwiftUI
 

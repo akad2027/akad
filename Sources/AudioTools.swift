@@ -1,4 +1,4 @@
-// Talk & Translate · v0.18
+// Talk & Translate · v0.19
 // Sesli mesaj dosyaları: WhatsApp .opus çözme, yazıya dökme, çeviriyi ses dosyası yapma, oynatma.
 import Foundation
 import AVFoundation

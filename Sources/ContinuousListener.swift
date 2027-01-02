@@ -1,4 +1,4 @@
-// Talk & Translate · v0.18
+// Talk & Translate · v0.19
 // Düğmesiz, sürekli dinleme. Konuşmanın bitişini kendisi anlar.
 // İki dil verilirse: tek tanıma motoruyla en son konuşulan dilde dinler; cümle bitince sonuç
 // diğer dile benziyorsa AYNI KAYDI diğer dilde de tanır ve en güvenilir olanı seçer.
@@ -158,6 +158,8 @@ final class ContinuousListener: ObservableObject {
     private var currentOnDevice = false
     private var failures = 0
     private var mutedAt = Date()
+    /// TV modu: bu parçada çeviriye gönderilmiş kelime sayısı
+    private var emittedWords = 0
 
     /// "Yalnızca telefon içinde tanı" şartı bazı iPhone'larda hiç sonuç vermiyor; bu yüzden şart koymuyoruz,
     /// yolu iPhone kendisi seçer (elle basılan mikrofonla aynı, ücretsiz).
@@ -272,6 +274,7 @@ final class ContinuousListener: ObservableObject {
         segmentStart = Date()
         ending = false
         partial = ""
+        emittedWords = 0
 
         guard let lang = current, let recognizer = recognizers[lang.id] else { return }
         let request = SFSpeechAudioBufferRecognitionRequest()
@@ -311,6 +314,15 @@ final class ContinuousListener: ObservableObject {
         if (isFinal || failed) && liveFinal == nil {
             liveFinal = (lastText, isFinal ? confidence : 0)
         }
+        // TV modu: tanıma kendiliğinden bittiyse (süre sınırı, ağ) kalanı gönder ve hemen yeniden başla
+        if streaming && (isFinal || failed) && !lastText.isEmpty && !muted, let lang = current {
+            let words = lastText.split(separator: " ").map(String.init)
+            if words.count > emittedWords {
+                onSegment?(Segment(language: lang, text: words[emittedWords...].joined(separator: " ")))
+            }
+            beginSegment()
+            return
+        }
         // Cümle ortasında değil, daha hiçbir şey anlaşılmadan hata: tanıma yolunu değiştirip yeniden başla
         if failed && !ending && lastText.isEmpty {
             failures += 1
@@ -340,13 +352,7 @@ final class ContinuousListener: ObservableObject {
         guard isRunning, !muted, !ending else { return }
         let now = Date()
         if streaming {
-            let words = lastText.split(separator: " ").count
-            if !lastText.isEmpty && (now.timeIntervalSince(lastChange) >= 0.7
-                                     || (now.timeIntervalSince(segmentStart) >= 6 && words >= 5)) {
-                flushStreaming()
-            } else if now.timeIntervalSince(segmentStart) > 45 {
-                beginSegment()
-            }
+            streamTick(now)
             return
         }
         if !lastText.isEmpty && now.timeIntervalSince(lastChange) >= pauseToFinish {
@@ -360,13 +366,29 @@ final class ContinuousListener: ObservableObject {
         }
     }
 
-    /// TV modu: eldeki metni hemen gönder ve beklemeden yeni parçayı başlat (ses kaybı olmasın).
-    private func flushStreaming() {
+    /// TV modu: tanıma hiç kesilmez. Kesinleşmiş kelimeler (son birkaç kelime hariç, iPhone onları hâlâ
+    /// düzeltebilir) birkaç kelimelik gruplar hâlinde çeviriye gönderilir; böylece hiçbir kelime kaybolmaz.
+    private func streamTick(_ now: Date) {
         guard let lang = current else { return }
-        let text = lastText.trimmingCharacters(in: .whitespacesAndNewlines)
-        beginSegment()
-        if !text.isEmpty {
-            onSegment?(Segment(language: lang, text: text))
+        let words = lastText.split(separator: " ").map(String.init)
+        let quiet = now.timeIntervalSince(lastChange) >= 0.9
+        let age = now.timeIntervalSince(segmentStart)
+        // Sessizlikte bütün kelimeler kesindir; konuşma sürerken son 3 kelime beklemede kalır
+        let stable = quiet ? words.count : max(0, words.count - 3)
+        let fresh = stable - emittedWords
+        if fresh >= 7 || (quiet && fresh > 0) {
+            let chunk = words[emittedWords..<stable].joined(separator: " ")
+            emittedWords = stable
+            onSegment?(Segment(language: lang, text: chunk))
+        }
+        // Apple'ın tanıma süresi sınırına gelmeden akışı yenile: tercihen sessiz bir anda, en geç 55 sn'de
+        if (age > 40 && quiet) || age > 55 {
+            if words.count > emittedWords {
+                let rest = words[emittedWords...].joined(separator: " ")
+                emittedWords = words.count
+                onSegment?(Segment(language: lang, text: rest))
+            }
+            beginSegment()
         }
     }
 

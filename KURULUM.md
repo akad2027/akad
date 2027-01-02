@@ -126,3 +126,7 @@ Konuşma tanıma, çeviri ve sesli okuma iPhone'un kendi ücretsiz motorlarıyla
 ## v0.18 · TV / video modu
 - Dinle ekranında üstteki **TV** düğmesi: sessizlik beklemeden ~1–6 sn'de bir çeviri (spiker, video, durmadan konuşan kişi);
   parçalar arasında ses kaybı yok; büyük yazı açık, kulaklık yoksa sesli okuma kapalı (TV sesiyle karışmasın).
+
+## v0.19 · TV modunda atlama düzeltmesi
+- Tanıma artık parça parça yeniden başlatılmıyor; tek akış hâlinde sürer. Kesinleşmiş kelimeler ~7 kelimelik gruplar
+  (ya da kısa duraksamada kalanı) hâlinde çevrilir; akış en geç 55 sn'de, tercihen sessiz bir anda yenilenir.
