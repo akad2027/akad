@@ -1,4 +1,4 @@
-// Talk & Translate · v0.17
+// Talk & Translate · v0.18
 // Dinle: karşı taraf konuşurken çeviriyi sürekli kulaklığınıza verir ve canlı altyazı olarak akıtır.
 // Düğmeye basmak gerekmez; telefon cepte, ekran kapalıyken de dinlemeye devam eder.
 import SwiftUI
@@ -22,6 +22,7 @@ struct ListenView: View {
     @StateObject private var translator = Translator()
 
     @AppStorage("listenBigText") private var bigText = false
+    @AppStorage("listenTVMode") private var tvMode = false
     @State private var captions: [Caption] = []
     @State private var headphones = ContinuousListener.headphonesConnected
     @State private var permissionDenied = false
@@ -86,6 +87,17 @@ struct ListenView: View {
             Image(systemName: "arrow.right").font(.system(size: 11, weight: .bold)).foregroundStyle(Theme.muted)
             Text("\(mine.flag) \(mine.name)")
             Spacer()
+            Button {
+                tvMode.toggle()
+                applyMode(restart: true)
+            } label: {
+                Label("TV", systemImage: tvMode ? "tv.fill" : "tv")
+                    .font(.system(size: 12, weight: .bold))
+                    .foregroundStyle(tvMode ? .white : Theme.body)
+                    .padding(.horizontal, 10).padding(.vertical, 6)
+                    .background(Capsule().fill(tvMode ? Theme.accent : Theme.card.opacity(0.9)))
+            }
+            .accessibilityLabel(tvMode ? "TV / video modunu kapat" : "TV / video modunu aç: durmadan konuşmayı akıcı çevirir")
             if recorder.hasLines && recorder.isRecording {
                 Circle().fill(Theme.live).frame(width: 7, height: 7)
                     .accessibilityLabel("Kaydediliyor")
@@ -141,6 +153,7 @@ struct ListenView: View {
                 tip("airpodspro", "AirPods ya da Bluetooth kulaklık takın.")
                 tip("iphone.gen3", "Telefonu cebinize koyabilir, ekranı kapatabilirsiniz.")
                 tip("text.bubble", "Konuşulanlar burada altyazı olarak birikir.")
+                tip("tv", "Televizyon, video ya da durmadan konuşan biri için üstteki TV düğmesini açın.")
             }
         }
         .padding(20)
@@ -235,6 +248,20 @@ struct ListenView: View {
             speaker.stop()
         } else {
             headphones = ContinuousListener.headphonesConnected
+            applyMode(restart: false)
+            listener.start(languages: [other])
+        }
+    }
+
+    /// TV / video modu: akıcı parçalar, büyük yazı, sesli okuma kapalı (TV sesiyle karışmasın)
+    private func applyMode(restart: Bool) {
+        listener.streaming = tvMode
+        if tvMode {
+            bigText = true
+            if !ContinuousListener.headphonesConnected { speaker.enabled = false; speaker.stop() }
+        }
+        if restart && listener.isRunning {
+            listener.stop()
             listener.start(languages: [other])
         }
     }

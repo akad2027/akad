@@ -1,4 +1,4 @@
-// Talk & Translate · v0.17
+// Talk & Translate · v0.18
 // Sektör sözlüğü: teknik terimler çeviriden önce istenen karşılıkla değiştirilir (ör. pastal → marker).
 // Kritik bilgi kontrolü: sayılar, tutarlar, para birimleri ve olumsuzluklar çeviride kaybolmuş mu?
 import Foundation

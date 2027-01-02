@@ -1,4 +1,4 @@
-// Talk & Translate · v0.17
+// Talk & Translate · v0.18
 // Düğmesiz, sürekli dinleme. Konuşmanın bitişini kendisi anlar.
 // İki dil verilirse: tek tanıma motoruyla en son konuşulan dilde dinler; cümle bitince sonuç
 // diğer dile benziyorsa AYNI KAYDI diğer dilde de tanır ve en güvenilir olanı seçer.
@@ -132,6 +132,10 @@ final class ContinuousListener: ObservableObject {
 
     /// Bu kadar saniye yeni kelime gelmezse cümle bitmiş sayılır.
     var pauseToFinish: TimeInterval = 1.1
+
+    /// TV / video modu: sessizlik beklemeden birkaç saniyede bir parça gönderir (durmadan konuşan spiker, video).
+    /// Yalnızca tek dil dinlenirken kullanılır; parçalar arasında boşluk bırakmadan yeni parçaya geçer.
+    var streaming = false
 
     private let engine = AVAudioEngine()
     private let fanout = BufferFanout()
@@ -335,6 +339,16 @@ final class ContinuousListener: ObservableObject {
         }
         guard isRunning, !muted, !ending else { return }
         let now = Date()
+        if streaming {
+            let words = lastText.split(separator: " ").count
+            if !lastText.isEmpty && (now.timeIntervalSince(lastChange) >= 0.7
+                                     || (now.timeIntervalSince(segmentStart) >= 6 && words >= 5)) {
+                flushStreaming()
+            } else if now.timeIntervalSince(segmentStart) > 45 {
+                beginSegment()
+            }
+            return
+        }
         if !lastText.isEmpty && now.timeIntervalSince(lastChange) >= pauseToFinish {
             finishSegment()
         } else if lastText.isEmpty && meter.voiceSeconds >= 0.6 && meter.sinceVoice >= pauseToFinish {
@@ -343,6 +357,16 @@ final class ContinuousListener: ObservableObject {
             finishSegment()
         } else if now.timeIntervalSince(segmentStart) > 45 {
             if lastText.isEmpty { beginSegment() } else { finishSegment() }
+        }
+    }
+
+    /// TV modu: eldeki metni hemen gönder ve beklemeden yeni parçayı başlat (ses kaybı olmasın).
+    private func flushStreaming() {
+        guard let lang = current else { return }
+        let text = lastText.trimmingCharacters(in: .whitespacesAndNewlines)
+        beginSegment()
+        if !text.isEmpty {
+            onSegment?(Segment(language: lang, text: text))
         }
     }
 
